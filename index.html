@@ -201,12 +201,30 @@ button:disabled { opacity: .45; cursor: default; }
 .pv-ctl .grow { flex: 1; }
 .pv-ctl button.rec { color: var(--bad); }
 .pv-info { font-size: .78rem; color: var(--muted); margin-top: 6px; min-height: 1.2em; }
+.o-play h2, .o-play h2:not(#_) { flex-wrap: wrap; row-gap: 6px; }
+.o-play h2 .filters, .o-play h2 .filters:not(#_) { flex-wrap: wrap; max-width: 100%; overflow: visible; }
+.o-play .filters [data-pi][aria-pressed="true"]:not(#_), .o-play .filters [data-pi][aria-pressed="true"]:hover:not(:disabled):not(#_) { background: var(--sel); color: var(--sel-ink); }
+.o-play h2 .pv-imu-tg:not(#_) { margin-left: 6px; }
+.pv-imu { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.pv-imu-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; font-size: .8rem; margin: 0 0 6px; }
+.pv-imu-head .muted { color: var(--muted); font-size: .74rem; }
+.pv-imu-grid { display: block; }
+.pv-imu-dl:not(#_) { grid-template-columns: repeat(auto-fill, minmax(110px, auto) minmax(140px, 1fr)); }
+@media (max-width: 720px) { .pv-imu-grid { grid-template-columns: 1fr; } }
+#pvImu { display: block; width: 100%; height: 240px; background: var(--panel2, #1a1b1f); border-radius: 10px; }
+#pvStrip { display: block; width: 100%; height: 90px; cursor: crosshair; touch-action: pan-y; margin-bottom: 4px; }
+.pv-imu-dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: .78rem; align-content: start; }
+.pv-imu-dl dt { color: var(--muted); } .pv-imu-dl dd { margin: 0; }
+.pv-imu-dl dd.ok { color: var(--ok, #2F7D4A); } .pv-imu-dl dd.warn { color: var(--warn, #A86400); } .pv-imu-dl dd.bad { color: var(--bad, #B8322A); }
 .thumb { position: relative; padding: 0; border: 0; border-radius: 6px; overflow: hidden; aspect-ratio: 4 / 3; background: #000; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumb span { position: absolute; right: 3px; bottom: 3px; font-size: .64rem; font-family: var(--mono); background: rgba(0,0,0,.65); color: #fff; padding: 0 4px; border-radius: 3px; }
 .thumb::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 1; }
 .thumb.F::before { background: var(--blue); } .thumb.B::before { background: var(--violet); }
 .thumb .fx { left: 4px; right: auto; top: 4px; bottom: auto; background: var(--warn); color: #fff; font-family: inherit; font-weight: 600; }
+.thumb .pt { left: 3px; right: auto; top: 3px; bottom: auto; background: rgba(0,0,0,.6); }          /* pill time */
+.thumb .pt ~ .fx, .thumb .fx ~ .pt { top: 20px; }
+.thumb.rs img { outline: 2px dashed rgba(241,183,76,.8); outline-offset: -2px; }                    /* came from the resync */
 .empty { color: var(--muted); font-size: .86rem; padding: 18px 4px; text-align: center; }
 
 /* Timeline */
@@ -950,6 +968,7 @@ header.top > .wrap, header.top > .wrap:not(#_) { gap: var(--s2); }
 .thumb::before, .thumb.F::before, .thumb.B::before { position: static; order: 2; margin: 4px 0 4px 5px; }
 .thumb span, .thumb span:not(#_) { position: static; order: 3; align-self: flex-end; margin: -19px 5px 4px 0; background: transparent; color: var(--muted); padding: 0; }
 .thumb .fx, .thumb .fx:not(#_) { position: static; order: 1; align-self: stretch; margin: 0; border-radius: 0; text-align: center; }
+.thumb .pt, .thumb .pt:not(#_) { order: 4; align-self: stretch; margin: -2px 5px 5px; text-align: left; font-size: .62rem; color: var(--muted); }   /* pill time, own line */
 
 /* Key figures: container frame, no added title; status shown by a colour-coded label bar inside each card and a coloured number */
 .ux-kpihead { display: none; }
@@ -1398,6 +1417,24 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
   #imuCard #imuCv { height: 220px; } #imuCard #imuStrip { height: 80px; } #imuCard .imu-note { display: none; }
 }
 @media (max-width: 1279px), (max-height: 699px) { .o-imu { order: 0 !important; } #imuCard #imuCv { height: 240px; } }
+/* IMU: shown as the third live box next to Front / Back; the card in the control area is not used any more */
+.main .card.o-imu:not(#_), .main .card.o-imu:not(#_):not(#__) { display: none !important; }
+.monitor:not(#_) { grid-template-columns: repeat(3, minmax(0, 1fr)); }               /* Front | Back | Capsule, status below */
+.monitor .health:not(#_) { grid-column: 1 / -1; }
+@media (max-width: 1279px), (max-height: 699px) {
+  .monitor .health:not(#_) { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 16px; }
+  .monitor .health dl:not(#_) { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+  .monitor .health dd:not(#_) { margin-right: 18px; }
+}
+@media (max-width: 700px) { .monitor:not(#_) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 600px) { .monitor:not(#_) { grid-template-columns: 1fr; } }
+#shotI .head span::before { content: "I"; }
+.monitor .i { color: #9FB7FF; }
+#boxI { background: #0c0d10; }
+#boxI canvas, #boxI canvas:not(#_) { width: 100%; height: 100%; cursor: default; }
+#shotI .head small { flex: 1; }
+.imu-ax { display: inline-flex; gap: 4px; align-items: center; }
+.imu-ax select, .imu-ax button { font: inherit; font-size: .72rem; padding: 1px 5px; height: 22px; min-height: 0; border-radius: 6px; border: 1px solid rgba(255,255,255,.15); background: transparent; color: var(--bezelink); }
 </style>
 </head>
 <body>
@@ -1444,6 +1481,9 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
             <div class="imgbox" id="boxF"><em>Waiting for first front image</em></div></figure>
     <figure class="shot" id="shotB"><div class="head"><span class="b">Back</span><small id="bMeta"></small><button class="frame-rotate" id="rotB" title="Rotate back frame 90° clockwise">↻ Rotate</button></div>
             <div class="imgbox" id="boxB"><em>Waiting for first back image</em></div></figure>
+    <figure class="shot" id="shotI"><div class="head"><span class="i">Capsule</span><small id="iMeta"></small>
+              <div class="imu-ax"><select id="liveAxis" title="Capsule long axis = sensor axis (set once with the capsule lying flat)"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select><button id="liveFlip" title="Front camera at the other end (flip)">⇄</button></div></div>
+            <div class="imgbox imubox" id="boxI"><canvas id="liveImu" aria-label="Live capsule position from the IMU"></canvas></div></figure>
     <aside class="health" id="health" data-s="none" aria-live="polite">
       <div class="state"><span class="lamp" aria-hidden="true"></span><div class="word" id="hWord">No data</div></div>
       <div class="why" id="hWhy">Connect a capsule or open a file to start.</div>
@@ -1521,7 +1561,8 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
 
       <section class="card o-play">
         <h2>Playback <span class="act filters" role="group" aria-label="Playback cameras">
-          <button data-pm="F">Front</button><button data-pm="B">Back</button><button data-pm="FB" aria-pressed="true">F + B</button></span></h2>
+          <button data-pm="F">Front</button><button data-pm="B">Back</button><button data-pm="FB" aria-pressed="true">F + B</button></span>
+          <span class="act filters pv-imu-tg" role="group" aria-label="Capsule panel"><button data-pi="1" aria-pressed="true" title="Show the capsule position (IMU) next to the images">IMU</button></span></h2>
         <div class="player"><canvas id="pv" width="1280" height="480" aria-label="Image playback"></canvas><div class="pv-empty" id="pvEmpty">No images to play yet</div></div>
         <input type="range" id="pvSeek" min="0" max="0" value="0" step="1" aria-label="Playback position">
         <div class="pv-ctl">
@@ -1534,6 +1575,16 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
           <button id="pvRec" class="rec">● Export video</button>
         </div>
         <div class="pv-info mono" id="pvInfo"></div>
+        <div class="pv-imu" id="pvImuBox">
+          <div class="pv-imu-head"><b>Details of this image</b><span class="muted" id="pvImuState"></span></div>
+          <div class="pv-imu-grid">
+            <!-- the capsule is drawn as the third panel of the player (IMU button) -->
+            <canvas id="pvImu" hidden aria-hidden="true"></canvas>
+            <dl class="pv-imu-dl mono" id="pvImuDl"></dl>
+          </div>
+          <div class="pv-imu-head"><span>Motion along the playback</span><span class="muted">dots: |acc| − 1 g · bars: gyro · orange tick: motion trigger · dashed: resync image · click to jump</span></div>
+          <canvas id="pvStrip" aria-label="IMU pattern of the playback, click to jump"></canvas>
+        </div>
       </section>
 
       <section class="card o-gallery">
@@ -1740,10 +1791,19 @@ const RES_CODE_UI = { 0: 2, 1: 1, 2: 0 };   // pill code -> ctlRes option value 
 var RES_CTRL = false;   // resolution control in the Control tab: option kept, switched off for now (true = enable)
 var CAP_PEND = { led: null, res: null, txp: null, t: 0 };   // last value sent from here and not yet reported by the capsule
 function pillSeqOf(f) { return (((f[14] >> 1) & 0x7F) << 16) | (f[20] << 8) | f[21]; }   // 23 bits: byte 14 bits 1..7 + bytes 20..21
+function imgInsert(img) {               // S.imgs stays sorted by img.ord; returns true when it went somewhere before the end
+  const a = S.imgs;
+  if (!a.length || a[a.length - 1].ord <= img.ord) { a.push(img); return false; }
+  let lo = 0, hi = a.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (a[m].ord <= img.ord) lo = m + 1; else hi = m; }
+  a.splice(lo, 0, img); return true;
+}
 function frameKey(f) {                 // v2: camera + pill seq + pill time = one capture (a resent copy has the same key)
   return f && f.length >= 29 && f[2] === 0x02 ? `${f[7]}:${pillSeqOf(f)}:${pillTsOf(f)}` : null;
 }
 function pillTsOf(f) { return f && f.length >= 27 && f[2] === 0x02 ? ((f[10] << 24) | (f[11] << 16) | (f[12] << 8) | f[13]) >>> 0 : null; }
+function fmtPillShort(ms) { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return `${h ? h + ":" + String(m).padStart(2, "0") : m}:${String(s % 60).padStart(2, "0")}.${Math.floor((ms % 1000) / 100)}`; }
 function fmtPillTs(ms) { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
   return `${h}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}.${String(ms % 1000).padStart(3, "0")}`; }
 // Split frame (byte 2 = 0x03): the DR cuts a frame longer than 12000 B (VGA) into parts = 27-byte header + JPEG slice.
@@ -2061,6 +2121,7 @@ const PEEK_IMU = (() => {
   const st = { pts: [], sel: null, axis: { long: "x", sign: 1 }, tgt: [0, 0, 1], cur: [0, 0, 1], haveUp: false, tween: false, dirty: true };
   try { const a = JSON.parse(localStorage.getItem("peek1_imu_axis") || "null"); if (a && "xyz".includes(a.long) && (a.sign === 1 || a.sign === -1)) st.axis = a; } catch { /* default */ }
   let host = null, cv, strip, ro, info, selAxis, chkSign, btnLive, btnPrev, btnNext, msg;
+  let liveCv = null, liveMeta = null, looping = false;     // third live box next to Front / Back
 
   // ---------- small vector helpers ----------
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -2133,24 +2194,30 @@ const PEEK_IMU = (() => {
 
   // ---------- drawing ----------
   function sizeCanvas(c) {
-    const dpr = window.devicePixelRatio || 1, W = c.clientWidth || 300, H = c.clientHeight || 150;
+    //const dpr = window.devicePixelRatio || 1, W = c.clientWidth || 300, H = c.clientHeight || 150;
+    const dpr = c._w ? 1 : (window.devicePixelRatio || 1), W = c._w || c.clientWidth || 300, H = c._h || c.clientHeight || 150;   // _w/_h: offscreen canvas (playback panel)
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     return { g, W, H };
   }
   function drawCapsule() {
-    const { g, W, H } = sizeCanvas(cv);
-    const i = shown(), e = i >= 0 ? evalP(st.pts[i]) : null;
+    const i = shown();
+    paintCapsule(cv, i >= 0 ? evalP(st.pts[i]) : null, st.haveUp ? st.cur : null,
+      i < 0 ? "No IMU data yet (firmware IMU_DATA = 1, gyro optional)" : "No resting sample yet: tilt cannot be shown", true);
+  }
+  // draws the capsule for sample e (evalP) with gravity direction 'up' on any canvas (IMU card and playback window)
+  function paintCapsule(c, e, up, emptyMsg, anim) {
+    const { g, W, H } = sizeCanvas(c);
     const ink = cvar("--ink", "#102328"), muted = cvar("--muted", "#56696E"), line = cvar("--line", "#CFDBD9");
     const fc = rgb(cvar("--blue", "#0B6E75")), bc = rgb(cvar("--violet", "#A8406E")), nc = rgb(muted);
-    if (!e || !st.haveUp) {
+    if (!e || !up) {
       g.fillStyle = muted; g.font = "13px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(i < 0 ? "No IMU data yet (firmware IMU_DATA = 1, gyro optional)" : "No resting sample yet: tilt cannot be shown", W / 2, H / 2); return;
+      g.fillText(emptyMsg, W / 2, H / 2); return;
     }
     const moving = !e.valid, dev = Math.abs(e.mag - 1);
-    const B = basis(st.cur), ce = Math.cos(ELEV), se = Math.sin(ELEV);
+    const B = basis(up), ce = Math.cos(ELEV), se = Math.sin(ELEV);
     const scale = Math.min(W / 4.6, H / 4.3), cx = W / 2, cy = H / 2;
-    const jit = moving ? Math.min(7, dev * 9) : 0, jx = jit * Math.sin(performance.now() / 37), jy = jit * Math.cos(performance.now() / 29);
+    const jit = moving && anim ? Math.min(7, dev * 9) : 0, jx = jit * Math.sin(performance.now() / 37), jy = jit * Math.cos(performance.now() / 29);
     const P = v => { const R = dot(v, B.r), F = dot(v, B.f), U = dot(v, B.u); return { x: cx + jx + R * scale, y: cy + jy - (U * ce + F * se) * scale, d: F * ce - U * se }; };
 
     // floor + gravity arrow
@@ -2158,7 +2225,8 @@ const PEEK_IMU = (() => {
     g.strokeStyle = line; g.fillStyle = "rgba(128,128,128,.07)"; g.lineWidth = 1;
     g.beginPath(); g.ellipse(cx, cy + scale * 1.75 * ce, scale * 1.9, scale * 1.9 * se, 0, 0, Math.PI * 2); g.fill(); g.stroke();
     g.restore();
-    const ax = W - 26, ay0 = 24, ay1 = 74;
+    //const ax = W - 26, ay0 = 24, ay1 = 74;
+    const ax = W - 26, ay0 = 40, ay1 = 90;                // below the status line (narrow canvases)
     g.strokeStyle = muted; g.fillStyle = muted; g.lineWidth = 2;
     g.beginPath(); g.moveTo(ax, ay0); g.lineTo(ax, ay1); g.stroke();
     g.beginPath(); g.moveTo(ax - 5, ay1 - 8); g.lineTo(ax + 5, ay1 - 8); g.lineTo(ax, ay1 + 2); g.fill();
@@ -2205,7 +2273,10 @@ const PEEK_IMU = (() => {
     // status
     g.textAlign = "left"; g.textBaseline = "top"; g.font = "600 12px system-ui, sans-serif";
     g.fillStyle = moving ? cvar("--warn", "#A86400") : cvar("--ok", "#2F7D4A");
-    g.fillText(moving ? (e.sat ? "SATURATED (> 7.9 g): tilt not valid" : `MOVING (|a| = ${e.mag.toFixed(2)} g): tilt not reliable, last resting pose shown`) : "RESTING: tilt reliable", 10, 8);
+    //g.fillText(moving ? (e.sat ? "SATURATED (> 7.9 g): tilt not valid" : `MOVING (|a| = ${e.mag.toFixed(2)} g): tilt not reliable, last resting pose shown`) : "RESTING: tilt reliable", 10, 8);
+    const narrow = W < 460;
+    g.fillText(moving ? (e.sat ? (narrow ? "SATURATED" : "SATURATED (> 7.9 g): tilt not valid") :
+      (narrow ? `MOVING ${e.mag.toFixed(2)} g: last rest pose` : `MOVING (|a| = ${e.mag.toFixed(2)} g): tilt not reliable, last resting pose shown`)) : (narrow ? "RESTING" : "RESTING: tilt reliable"), 10, 8);
   }
 
   function drawStrip() {
@@ -2255,7 +2326,9 @@ const PEEK_IMU = (() => {
   let last = 0;
   function loop(ts) {
     requestAnimationFrame(loop);
-    if (!host || host.offsetParent === null) return;
+    //if (!host || host.offsetParent === null) return;
+    const hostVis = !!host && host.offsetParent !== null, liveVis = !!liveCv && liveCv.offsetParent !== null;
+    if (!hostVis && !liveVis) return;
     const dt = Math.min(100, ts - last || 16); last = ts;
     if (st.tween) {
       const k = 1 - Math.exp(-dt / 140), c = st.cur, t = st.tgt;
@@ -2264,7 +2337,31 @@ const PEEK_IMU = (() => {
       st.dirty = true;
     }
     const i = shown(); if (i >= 0 && !evalP(st.pts[i]).valid) st.dirty = true;     // keep the shake alive while moving
-    if (st.dirty) { st.dirty = false; try { drawCapsule(); drawStrip(); readout(); } catch (e) { console.error("IMU panel:", e); } }
+    //if (st.dirty) { st.dirty = false; try { drawCapsule(); drawStrip(); readout(); } catch (e) { console.error("IMU panel:", e); } }
+    if (st.dirty) {
+      st.dirty = false;
+      try { if (hostVis) { drawCapsule(); drawStrip(); readout(); } if (liveVis) drawLive(); } catch (e) { console.error("IMU panel:", e); }
+    }
+  }
+  function drawLive() {                                    // live box: newest sample, same tween as the card
+    const n = st.pts.length, e = n ? evalP(st.pts[n - 1]) : null;
+    paintCapsule(liveCv, e, st.haveUp ? st.cur : null, n ? "No resting sample yet: tilt cannot be shown" : "Waiting for the first IMU sample", true);
+    if (!liveMeta) return;
+    if (!e) { liveMeta.textContent = ""; return; }
+    const u = unit(e.a), pitch = Math.asin(Math.max(-1, Math.min(1, u[0]))) * 180 / Math.PI, roll = Math.atan2(u[1], u[2]) * 180 / Math.PI;
+    liveMeta.textContent = `${e.sat ? "SAT" : e.valid ? "rest" : "moving"} · ${e.mag.toFixed(2)} g · ${e.dps == null ? "gyro off" : Math.round(e.dps) + " dps"}` +
+      (e.valid ? ` · ${pitch >= 0 ? "+" : ""}${pitch.toFixed(0)}° / roll ${roll.toFixed(0)}°` : "");
+  }
+  function mountLive(c, metaEl) {
+    liveCv = c; liveMeta = metaEl; st.dirty = true;
+    if ("ResizeObserver" in window) new ResizeObserver(() => { st.dirty = true; }).observe(c);
+    if (!looping) { looping = true; requestAnimationFrame(loop); }
+  }
+  function setAxis(long, sign) {                           // from the live box controls (the card's controls follow)
+    st.axis = { long, sign };
+    try { localStorage.setItem("peek1_imu_axis", JSON.stringify(st.axis)); } catch { /* optional */ }
+    if (selAxis) { selAxis.value = long; chkSign.checked = sign < 0; }
+    st.haveUp = false; refreshTarget(); st.dirty = true;
   }
 
   // ---------- UI ----------
@@ -2308,9 +2405,14 @@ const PEEK_IMU = (() => {
     if ("ResizeObserver" in window) { ro = new ResizeObserver(() => { st.dirty = true; }); ro.observe(host); }
     window.addEventListener("resize", () => { st.dirty = true; });
     matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { st.dirty = true; });
-    st.dirty = true; requestAnimationFrame(loop);
+    //st.dirty = true; requestAnimationFrame(loop);
+    st.dirty = true; if (!looping) { looping = true; requestAnimationFrame(loop); }
   }
-  return { mount, push, reset, fromFrame, redraw: () => { st.dirty = true; }, _eval: evalP, _basis: basis };
+  function tilt(e) {                                       // long axis angle to the horizon and roll, from a resting sample
+    const u = unit(e.a);
+    return { pitch: Math.asin(Math.max(-1, Math.min(1, u[0]))) * 180 / Math.PI, roll: Math.atan2(u[1], u[2]) * 180 / Math.PI, up: u };
+  }
+  return { mount, mountLive, setAxis, axis: () => st.axis, push, reset, fromFrame, redraw: () => { st.dirty = true; }, _eval: evalP, _basis: basis, paint: paintCapsule, tilt };
 })();
 </script>
 <script>
@@ -2486,7 +2588,8 @@ function ingestFrame(rec, live) {
   { const k = frameKey(frame); if (k) S.seenKeys.add(k); }
   if (rec.backlog) { S.resynced++; if (live && S.resynced % 20 === 1) note("info", `Resync: ${S.resynced} image(s) received from the DR SD card so far`, t); }
   S.lastSeq = seq; S.lastCrc = crc;
-  if (label !== "?") { const ip = PEEK_IMU.fromFrame(frame, t, label, seq); if (ip) PEEK_IMU.push(ip); }   // v27: IMU sample (frame bytes 15..19)
+  //if (label !== "?") { const ip = PEEK_IMU.fromFrame(frame, t, label, seq); if (ip) PEEK_IMU.push(ip); }   // v27: IMU sample (frame bytes 15..19)
+  if (label !== "?" && !rec.backlog) { const ip = PEEK_IMU.fromFrame(frame, t, label, seq); if (ip) PEEK_IMU.push(ip); }   // live IMU card: not old resync samples (playback shows them)
   if (seq != null && S.lossDet.length) {                 // v11: a frame cut off earlier and now received complete (STM32 resend)
     for (let i = S.lossDet.length - 1, n = 0; i >= 0 && n < 50; i--, n++) {
       const l = S.lossDet[i];
@@ -2571,10 +2674,15 @@ function ingestFrame(rec, live) {
     if (live) note("bad", `JPEG header invalid and not repairable (seq ${seq}, ${label})`, t);
   }
   if (jpeg && label !== "?") {
-    const img = { ts: t, seq, label, jpeg, frame, crc, v: sysd ? sysd.voltageV : null, rr, bytes: frame.length, url: null, jstatus: status, jfix: fix, dr };
-    S.imgs.push(img);
+    const img = { ts: t, seq, label, jpeg, frame, crc, v: sysd ? sysd.voltageV : null, rr, bytes: frame.length, url: null, jstatus: status, jfix: fix, dr,
+      backlog: !!rec.backlog, pillTs: sysd && sysd.v2 ? sysd.pillTsMs : null, pillSeq: sysd && sysd.v2 ? sysd.pillSeq : null };
+    // order = DR seq (bytes 24..25). A live seq that jumps back far = DR restart or wrap: a new run, sorted after the old one.
+    if (!rec.backlog && seq != null) { if (S.lastLiveDr != null && seq + 50 < S.lastLiveDr) S.drRun = (S.drRun || 0) + 1; S.lastLiveDr = seq; }
+    img.ord = (S.drRun || 0) * 65536 + (seq ?? (S.lastLiveDr ?? 0));
+    //S.imgs.push(img);
+    img.mid = imgInsert(img);                           // resync images go to their seq position, not to the end
     //if (live) { showLive(img); galleryAdd(img); pvOnNew(img); } else lastRestored[label] = img;
-    if (live) { if (!rec.backlog) { showLive(img); pvOnNew(img); } galleryAdd(img); }   // resync images: gallery / history only
+    if (live) { if (!rec.backlog) { showLive(img); pvOnNew(img); } else pvSoon(); galleryAdd(img); }   // resync images: gallery / history only
     else if (!rec.backlog) lastRestored[label] = img;
   } else if (!jpeg && live) note("warn", `No JPEG markers in frame seq ${seq} (${label}), raw kept`, t);
 
@@ -2801,9 +2909,11 @@ function enhance(src, k = 3) {
   c.style.filter = "contrast(1.05) saturate(1.1)";
   return c;
 }
-function fitNode(box, el) {                   // the shown size follows the resolution: VGA fills the box, QVGA half, QQVGA a quarter
+const LIVE_RES_SCALE = false;                 // false = the image always fills its box (as before); true = QVGA half, QQVGA a quarter of the box
+function fitNode(box, el) {                   // the shown size follows the resolution (only with LIVE_RES_SCALE): VGA fills the box, QVGA half, QQVGA a quarter
   const node = fitNode0(box, el);
-  if ((SET.imgMode || "fit") !== "native" && el.naturalWidth) {
+  //if ((SET.imgMode || "fit") !== "native" && el.naturalWidth) {
+  if (LIVE_RES_SCALE && (SET.imgMode || "fit") !== "native" && el.naturalWidth) {
     const k = Math.min(1, el.naturalWidth / 640) * 100;
     node.style.maxWidth = k + "%"; node.style.maxHeight = k + "%";
     if (k < 100) { node.style.alignSelf = "center"; node.style.margin = "auto"; }
@@ -2955,6 +3065,8 @@ function thumb(img) {
   const im = document.createElement("img"); im.loading = "lazy"; im.alt = ""; if (SET.isp) ispUrl(img, "jpg").then(u => { im.src = u; }); else im.src = imgUrl(img);
   const s = document.createElement("span"); s.textContent = img.seq;
   b.append(im, s);
+  if (img.pillTs != null) { const pt = document.createElement("span"); pt.className = "pt"; pt.textContent = fmtPillShort(img.pillTs); pt.title = `Pill time ${fmtPillTs(img.pillTs)}`; b.append(pt); }
+  if (img.backlog) b.classList.add("rs");
   if (img.jstatus === "repaired") { const fx = document.createElement("span"); fx.className = "fx"; fx.textContent = "fixed"; fx.title = "Header bit-slip auto-repaired"; b.append(fx); } b.onclick = () => openLb(img); return b;
 }
 function galleryPager(len) {
@@ -2963,18 +3075,20 @@ function galleryPager(len) {
   $("gInfo").textContent = len ? `${len.toLocaleString()} images · page ${G.page + 1} of ${pages}` : "No images";
   $("gNewer").disabled = G.page <= 0; $("gOlder").disabled = G.page >= pages - 1;
 }
-function renderGallery() {
-  const g = $("gallery"), list = filteredImgs();
+function renderGallery(keepScroll) {
+  const g = $("gallery"), list = filteredImgs(), top = g.scrollTop;
   galleryPager(list.length);
   if (!list.length) { g.innerHTML = `<div class="empty">${gFilter === "broken" ? "No broken images" : "Images appear here as they arrive. Tap one to inspect it."}</div>`; return; }
   const end = list.length - G.page * GALLERY_PAGE, start = Math.max(0, end - GALLERY_PAGE), frag = document.createDocumentFragment();
   for (let i = end - 1; i >= start; i--) frag.appendChild(thumb(list[i]));
-  g.replaceChildren(frag); g.scrollTop = 0;
+  g.replaceChildren(frag); g.scrollTop = keepScroll ? top : 0;
 }
+let galTimer = null;
+function gallerySoon() { clearTimeout(galTimer); galTimer = setTimeout(() => renderGallery(true), 300); }   // resync burst: one redraw
 function galleryAdd(img) {
   const matches = gFilter === "all" || gFilter === img.label || (gFilter === "broken" && img.jstatus === "broken");
   if (!matches) return;
-  if (G.page !== 0) { galleryPager(filteredImgs().length); return; }
+  if (G.page !== 0 || img.mid) { if (img.mid) gallerySoon(); else galleryPager(filteredImgs().length); return; }   // out of order: redraw in seq order
   const g = $("gallery"); g.querySelector(".empty")?.remove();
   g.prepend(thumb(img)); while (g.children.length > GALLERY_PAGE) g.lastChild.remove();
   galleryPager(filteredImgs().length);
@@ -3009,6 +3123,7 @@ function renderLb() {
       ["TX power", (f[23] > 127 ? f[23] - 256 : f[23]) + " dBm"], ["LED", f[5] + "%"], ["Res", RES_CODE_NAME[f[6]] || f[6]], ["Settings ver", f[26]]]; })() : []),
     ...(img.dr ? [["SD boot", img.dr.boot_id], ["Pill batt (SD)", img.dr.tx_batt ? (img.dr.tx_batt / 1000).toFixed(2) + " V" : "–"], ["DR batt (SD)", img.dr.rx_batt ? (img.dr.rx_batt / 1000).toFixed(2) + " V" : "–"],
       ["RSSI (SD)", img.dr.rssi ? img.dr.rssi + " dBm" : "–"], ["Seq check", img.dr.seqOk === false ? `MISMATCH (record ${img.dr.dev_seq})` : "ok"], ["Flags", "0x" + img.dr.flags.toString(16).toUpperCase()], ["File", `${img.dr.file} @${img.dr.off}`]] : []),
+    ["Source", img.backlog ? "resync (DR SD card)" : "live"],
     ["", `${lbIdx + 1} / ${lbList.length}`]];
   for (const [k, v] of items) { const s = document.createElement("span"); s.innerHTML = k ? `${k} <b></b>` : "<b></b>"; s.querySelector("b").textContent = v; $("lbMeta").appendChild(s); }
   $("lbPrev").disabled = lbIdx <= 0; $("lbNext").disabled = lbIdx >= lbList.length - 1;
@@ -3604,7 +3719,7 @@ setInterval(() => { renderStats(); scheduleDraw(); }, 1000);
 // ---------------- playback + video export ----------------
 // Modes: F (front only), B (back only), FB (side by side; each step = next image of either camera,
 // the other camera holds its latest image). Video export records the canvas in real time (MediaRecorder).
-const P = { mode: "FB", list: [], idx: 0, playing: false, timer: null, cache: new Map(), rec: null, track: null, token: 0 };
+const P = { mode: "FB", list: [], idx: 0, playing: false, timer: null, cache: new Map(), rec: null, track: null, token: 0, imu: SET.pvImu !== false };   // imu: capsule panel in the player
 const PANEL_W = 640, PANEL_H = 480, PV_BAR = 40;   // PV_BAR: label strip above the image (never drawn over it)
 function pvSource() {
   let l = P.mode === "FB" ? S.imgs.slice() : S.imgs.filter(i => i.label === P.mode);   // v11: copy, so pvOnNew never pushes into S.imgs itself
@@ -3612,13 +3727,15 @@ function pvSource() {
   return l;
 }
 function pvBuild(pos = "keep") {
-  const curTs = P.list[P.idx]?.ts;
+  const curImg = P.list[P.idx], curTs = curImg?.ts;
   P.list = pvSource();
   if (pos === "end") P.idx = Math.max(0, P.list.length - 1);
   else if (pos === "start") P.idx = 0;
+  else if (curImg && P.list.indexOf(curImg) >= 0) P.idx = P.list.indexOf(curImg);       // list is in seq order: keep the same image
   else if (curTs != null) { const k = P.list.findIndex(i => i.ts >= curTs); P.idx = k < 0 ? Math.max(0, P.list.length - 1) : k; }
   else P.idx = Math.max(0, P.list.length - 1);
-  const cv = $("pv"), w = P.mode === "FB" ? PANEL_W * 2 : PANEL_W, hh = P.rec ? PANEL_H : PANEL_H + PV_BAR;
+  //const cv = $("pv"), w = P.mode === "FB" ? PANEL_W * 2 : PANEL_W, hh = P.rec ? PANEL_H : PANEL_H + PV_BAR;
+  const cv = $("pv"), w = (P.mode === "FB" ? PANEL_W * 2 : PANEL_W) + (P.imu ? PANEL_W : 0), hh = P.rec ? PANEL_H : PANEL_H + PV_BAR;
   if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; }
   $("pvSeek").max = Math.max(0, P.list.length - 1); $("pvSeek").value = P.idx;
   $("pvEmpty").hidden = P.list.length > 0;
@@ -3648,7 +3765,8 @@ async function pvPanelRec(g, x, img, label, active) {      // exported video: th
   g.fillStyle = active ? "#FFFFFF" : "#B8C2CC"; g.font = "600 15px system-ui, sans-serif"; g.textAlign = "left";
   g.fillText(label === "F" ? "FRONT" : "BACK", x + 12, 20);
   if (img) { g.font = "14px ui-monospace, Menlo, Consolas, monospace"; g.textAlign = "right";
-    g.fillText(`#${img.seq}  ${new Date(img.ts).toLocaleTimeString([], { hour12: false })}`, x + PANEL_W - 12, 20); }
+    //g.fillText(`#${img.seq}  ${new Date(img.ts).toLocaleTimeString([], { hour12: false })}`, x + PANEL_W - 12, 20); }
+    g.fillText(`#${img.seq}${img.pillTs != null ? "  pill " + fmtPillTs(img.pillTs) : ""}  ${new Date(img.ts).toLocaleTimeString([], { hour12: false })}`, x + PANEL_W - 12, 20); }
   if (active && P.mode === "FB") { g.strokeStyle = "rgba(110,162,232,.9)"; g.lineWidth = 3; g.strokeRect(x + 1.5, 1.5, PANEL_W - 3, PANEL_H - 3); }
 }
 async function pvPanel(g, x, img, label, active) {
@@ -3667,7 +3785,8 @@ async function pvPanel(g, x, img, label, active) {
   g.fillStyle = active ? "#FFFFFF" : "#8A8D96"; g.font = "600 15px system-ui, sans-serif"; g.textAlign = "left";
   g.fillText(label === "F" ? "FRONT" : "BACK", x + 20, PV_BAR / 2);
   if (img) { g.font = "14px ui-monospace, Menlo, Consolas, monospace"; g.textAlign = "right";
-    g.fillText(`#${img.seq}   ${new Date(img.ts).toLocaleTimeString([], { hour12: false })}`, x + PANEL_W - 20, PV_BAR / 2); }
+    //g.fillText(`#${img.seq}   ${new Date(img.ts).toLocaleTimeString([], { hour12: false })}`, x + PANEL_W - 20, PV_BAR / 2); }
+    g.fillText(`#${img.seq}${img.pillTs != null ? "   pill " + fmtPillTs(img.pillTs) : ""}   ${new Date(img.ts).toLocaleTimeString([], { hour12: false })}`, x + PANEL_W - 20, PV_BAR / 2); }
   g.textBaseline = "alphabetic";
   if (active && P.mode === "FB") { g.fillStyle = "#FFFFFF"; g.fillRect(x + 20, PV_BAR - 6, label === "F" ? 52 : 42, 2); }   // current camera: underline in the strip
 }
@@ -3681,10 +3800,135 @@ async function pvRender() {
     if (token !== P.token) return;
     await pvPanel(g, 0, f, "F", cur.label === "F"); await pvPanel(g, PANEL_W, b, "B", cur.label === "B");
   } else { await pvBitmap(cur); if (token !== P.token) return; await pvPanel(g, 0, cur, cur.label, true); }
+  if (P.imu) pvImuPanel(g, P.mode === "FB" ? PANEL_W * 2 : PANEL_W, cur);   // capsule position at this image (also in the exported video)
   if (P.track && P.track.requestFrame) P.track.requestFrame();      // recording: exactly one video frame per image
   $("pvSeek").value = P.idx;
   $("pvInfo").textContent = `${(P.idx + 1).toLocaleString()} / ${P.list.length.toLocaleString()} · ${cur.label === "F" ? "Front" : "Back"} seq ${cur.seq} · ` +
-    `${new Date(cur.ts).toLocaleString([], { hour12: false })}${P.rec ? " · ● recording, keep this tab visible" : ""}`;
+    `${cur.pillTs != null ? "pill " + fmtPillTs(cur.pillTs) + " · " : ""}${new Date(cur.ts).toLocaleString([], { hour12: false })}${cur.backlog ? " · resync" : ""}${P.rec ? " · ● recording, keep this tab visible" : ""}`;
+  pvImuUpdate();
+}
+
+// ---------- playback: capsule window (orientation + every detail of the shown image) ----------
+function imuOf(img) {                          // cached IMU evaluation of one image (null = no IMU sample in the frame)
+  if (img._imu !== undefined) return img._imu;
+  const p = PEEK_IMU.fromFrame(img.frame, img.ts, img.label, img.seq);
+  img._imu = p ? Object.assign(PEEK_IMU._eval(p), { p }) : null;
+  return img._imu;
+}
+function pvPose(idx) {                         // gravity direction for image idx: its own sample when resting, else the last resting one before it
+  const cur = P.list[idx], e = cur ? imuOf(cur) : null;
+  if (e && e.valid) return { e, up: PEEK_IMU.tilt(e).up, from: cur };
+  for (let i = idx - 1, n = 0; i >= 0 && n < 400; i--, n++) { const q = imuOf(P.list[i]); if (q && q.valid) return { e, up: PEEK_IMU.tilt(q).up, from: P.list[i] }; }
+  return { e, up: null, from: null };
+}
+const PV_IMU_CV = document.createElement("canvas");
+function pvImuPanel(g, x, cur) {               // third panel of the player: 3D capsule + key numbers
+  const bar = P.rec ? 0 : PV_BAR, { e, up, from } = pvPose(P.idx);
+  g.fillStyle = "#000"; g.fillRect(x, 0, PANEL_W, PANEL_H + bar);
+  PV_IMU_CV._w = PANEL_W; PV_IMU_CV._h = PANEL_H - 56;
+  PEEK_IMU.paint(PV_IMU_CV, e, up, e ? "No resting sample before this image" : "No IMU sample in this image", false);
+  g.drawImage(PV_IMU_CV, x, bar);
+  g.textBaseline = "middle"; g.textAlign = "left"; g.font = "600 15px system-ui, sans-serif"; g.fillStyle = "#FFFFFF";
+  if (bar) g.fillText("CAPSULE (IMU)", x + 20, bar / 2);
+  else { g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(x, 0, PANEL_W, 30); g.fillStyle = "#FFFFFF"; g.fillText("CAPSULE (IMU)", x + 12, 15); }
+  if (cur.pillTs != null) { g.font = "14px ui-monospace, Menlo, Consolas, monospace"; g.textAlign = "right"; g.fillText(`pill ${fmtPillTs(cur.pillTs)}`, x + PANEL_W - 20, bar ? bar / 2 : 15); }
+  const y1 = bar + PANEL_H - 40, y2 = bar + PANEL_H - 16;           // numbers at the bottom
+  g.textAlign = "left"; g.font = "14px ui-monospace, Menlo, Consolas, monospace";
+  if (e) {
+    g.fillStyle = e.sat ? "#E5534B" : e.valid ? "#57AB5A" : "#D29922";
+    g.fillText(`${e.sat ? "SATURATED" : e.valid ? "RESTING" : "MOVING"}  |acc| ${e.mag.toFixed(2)} g  gyro ${e.dps == null ? "off" : Math.round(e.dps) + " dps"}${e.motion ? "  motion trigger" : ""}`, x + 20, y1);
+    g.fillStyle = "#B8C2CC";
+    if (e.valid) { const t = PEEK_IMU.tilt(e); g.fillText(`long axis ${t.pitch >= 0 ? "+" : ""}${t.pitch.toFixed(0)}° to horizon   roll ${t.roll.toFixed(0)}°`, x + 20, y2); }
+    else g.fillText(from ? `pose from #${from.seq}${from.pillTs != null ? " (pill " + fmtPillTs(from.pillTs) + ")" : ""}` : "tilt not available", x + 20, y2);
+  } else { g.fillStyle = "#B8C2CC"; g.fillText("no IMU sample in this frame", x + 20, y1); }
+  g.textBaseline = "alphabetic";
+}
+function pvImuUpdate() {
+  const box = $("pvImuBox"); if (!box || P.rec) return;
+  box.hidden = !P.imu; if (!P.imu) return;        // IMU button off: no capsule details
+  const dl = $("pvImuDl"), cur = P.list[P.idx];
+  if (!cur) { PEEK_IMU.paint($("pvImu"), null, null, "No image", false); dl.innerHTML = ""; $("pvImuState").textContent = ""; pvStripDraw(); return; }
+  //const e = imuOf(cur);
+  //let up = null, poseImg = null;                // pose: this sample when resting, else the last resting one before it
+  //if (e && e.valid) { up = PEEK_IMU.tilt(e).up; poseImg = cur; }
+  //else for (let i = P.idx - 1, n = 0; i >= 0 && n < 400; i--, n++) { const q = imuOf(P.list[i]); if (q && q.valid) { up = PEEK_IMU.tilt(q).up; poseImg = P.list[i]; break; } }
+  //PEEK_IMU.paint($("pvImu"), e, up, e ? "No resting sample before this image: tilt cannot be shown" : "This image carries no IMU sample", false);
+  const { e, from: poseImg } = pvPose(P.idx);   // the capsule itself is drawn in the player (IMU panel); here only the details
+
+  const f = cur.frame, v2 = f.length >= 27 && f[2] === 0x02, rows = [];
+  const prev = P.list[P.idx - 1], prevSame = (() => { for (let i = P.idx - 1, n = 0; i >= 0 && n < 50; i--, n++) if (P.list[i].label === cur.label) return P.list[i]; return null; })();
+  rows.push(["Camera", cur.label === "F" ? "Front" : "Back"]);
+  rows.push(["Pill time", cur.pillTs != null ? fmtPillTs(cur.pillTs) : "–"]);
+  if (cur.pillTs != null && prev && prev.pillTs != null) {
+    const d = cur.pillTs - prev.pillTs;
+    rows.push(["Δ previous", d >= 0 ? `${d} ms` : "pill restarted", d > 5000 ? "warn" : ""]);
+  }
+  if (cur.pillTs != null && prevSame && prevSame.pillTs != null && cur.pillTs >= prevSame.pillTs) rows.push(["Δ same camera", `${cur.pillTs - prevSame.pillTs} ms`]);
+  rows.push(["Pill seq", cur.pillSeq ?? "–"]);
+  if (cur.pillSeq != null && prev && prev.pillSeq != null) { const d = (cur.pillSeq - prev.pillSeq) & 0x7FFFFF; if (d > 1 && d < 0x400000) rows.push(["Missing before", `${d - 1} frame(s)`, "bad"]); }
+  rows.push(["DR seq", cur.seq ?? "–"]);
+  rows.push(["Arrived", new Date(cur.ts).toLocaleTimeString([], { hour12: false }) + (cur.backlog ? " (resync)" : ""), cur.backlog ? "warn" : ""]);
+  if (e) {
+    rows.push(["|acc|", `${e.mag.toFixed(2)} g`, e.sat ? "bad" : e.valid ? "ok" : "warn"]);
+    rows.push(["Gyro", e.dps == null ? "off" : `${Math.round(e.dps)} dps`, e.dps != null && e.dps > 60 ? "warn" : ""]);
+    if (e.valid) { const t = PEEK_IMU.tilt(e); rows.push(["Long axis", `${t.pitch >= 0 ? "+" : ""}${t.pitch.toFixed(0)}° to horizon`]); rows.push(["Roll", `${t.roll.toFixed(0)}°`]); }
+    else rows.push(["Tilt", poseImg ? `n/a, showing #${poseImg.seq} (${poseImg.pillTs != null ? fmtPillTs(poseImg.pillTs) : "last rest"})` : "n/a", "warn"]);
+    rows.push(["Motion trigger", e.motion ? "yes" : "no", e.motion ? "warn" : ""]);
+  } else rows.push(["IMU", "no sample in this frame", "warn"]);
+  rows.push(["RX window", f.length > 14 && (f[14] & 1) ? "yes" : "no"]);
+  if (cur.v != null) rows.push(["Pill battery", `${cur.v.toFixed(2)} V`, cur.v < 3.0 ? "bad" : cur.v < 3.3 ? "warn" : ""]);
+  if (cur.rr != null) rows.push(["Radio RSSI", `${cur.rr} dBm`, cur.rr < -95 ? "warn" : ""]);
+  if (v2) { rows.push(["LED", `${f[5]}%`]); rows.push(["Resolution", RES_CODE_NAME[f[6]] || f[6]]); rows.push(["TX power", `${f[23] > 127 ? f[23] - 256 : f[23]} dBm`]); }
+  rows.push(["JPEG", `${kb(cur.jpeg.length)}${cur.jstatus === "broken" ? " (broken)" : cur.jstatus === "repaired" ? " (repaired)" : ""}`, cur.jstatus === "broken" ? "bad" : ""]);
+  dl.replaceChildren(...rows.flatMap(([k, v, c]) => { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; if (c) dd.className = c; return [dt, dd]; }));
+  $("pvImuState").textContent = !e ? "no IMU sample" : e.sat ? "saturated" : e.valid ? "resting" : "moving";
+  pvStripDraw();
+}
+function pvStripDraw() {                        // |acc| deviation + gyro of every image in the playback, cursor = shown image
+  const c = $("pvStrip"); if (!c) return;
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth || 300, H = c.clientHeight || 90;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const css = getComputedStyle(document.documentElement), cv = (n, d) => css.getPropertyValue(n).trim() || d;
+  const n = P.list.length, L = 6, R = 6, T = 6, B = 14, pw = W - L - R, ph = H - T - B;
+  if (!n) return;
+  const X = i => L + (n <= 1 ? pw / 2 : (i / (n - 1)) * pw), Y = d => T + ph - Math.min(1, d) * ph;
+  g.strokeStyle = cv("--grid", "#2a2b30"); g.beginPath(); g.moveTo(L, Y(0) + .5); g.lineTo(W - R, Y(0) + .5); g.stroke();
+  g.setLineDash([4, 3]); g.strokeStyle = cv("--warn", "#A86400"); g.beginPath(); g.moveTo(L, Y(0.15)); g.lineTo(W - R, Y(0.15)); g.stroke(); g.setLineDash([]);
+  const cols = Math.min(n, Math.max(1, Math.floor(pw))), per = n / cols;   // one column per image, or per pixel when there are more images
+  for (let x = 0; x < cols; x++) {
+    const i0 = Math.floor(x * per), i1 = Math.max(i0 + 1, Math.floor((x + 1) * per));
+    let dev = -1, dps = -1, mot = false, rs = false, sat = false, valid = true;
+    for (let i = i0; i < i1 && i < n; i++) {
+      const im = P.list[i], e = imuOf(im); if (im.backlog) rs = true;
+      if (!e) continue;
+      dev = Math.max(dev, Math.abs(e.mag - 1)); if (e.dps != null) dps = Math.max(dps, e.dps); if (e.motion) mot = true; if (e.sat) sat = true; if (!e.valid) valid = false;
+    }
+    const px = X(i0);
+    if (dps >= 0) { const h = Math.min(1, Math.log10(1 + dps) / 3) * ph; g.fillStyle = cv("--violet", "#A8406E"); g.globalAlpha = .35; g.fillRect(px - 1, T + ph - h, 2, h); g.globalAlpha = 1; }
+    if (dev >= 0) { g.fillStyle = sat ? cv("--bad", "#B8322A") : valid ? cv("--blue", "#0B6E75") : cv("--warn", "#A86400"); g.beginPath(); g.arc(px, Y(dev), 1.8, 0, Math.PI * 2); g.fill(); }
+    if (mot) { g.fillStyle = cv("--warn", "#A86400"); g.fillRect(px - 1, T, 2, 5); }
+    if (rs) { g.fillStyle = "rgba(241,183,76,.55)"; g.fillRect(px - 1, H - B + 1, 2, 3); }
+  }
+  const sx = Math.round(X(P.idx)) + .5;                         // cursor
+  g.strokeStyle = cv("--ink", "#ffffff"); g.lineWidth = 1.5; g.beginPath(); g.moveTo(sx, T); g.lineTo(sx, T + ph); g.stroke(); g.lineWidth = 1;
+  g.fillStyle = cv("--muted", "#8A8D96"); g.font = "10px system-ui, sans-serif"; g.textBaseline = "top";
+  const a = P.list[0], z = P.list[n - 1], lab = im => im.pillTs != null ? "pill " + fmtPillShort(im.pillTs) : "#" + im.seq;
+  g.textAlign = "left"; g.fillText(lab(a), L, H - B + 3); g.textAlign = "right"; g.fillText(lab(z), W - R, H - B + 3);
+  c._map = { L, pw, n };
+}
+{ const c = $("pvStrip"); if (c) {
+  const pick = ev => { const m = c._map; if (!m || P.rec) return; const r = c.getBoundingClientRect(), x = Math.min(Math.max(ev.clientX - r.left, m.L), m.L + m.pw);
+    pvGo(Math.round(((x - m.L) / m.pw) * (m.n - 1))); };
+  c.addEventListener("pointerdown", ev => { pick(ev); c.setPointerCapture(ev.pointerId); c._drag = true; });
+  c.addEventListener("pointermove", ev => { if (c._drag) pick(ev); });
+  c.addEventListener("pointerup", () => { c._drag = false; });
+  window.addEventListener("resize", () => pvStripDraw());
+} }
+let pvTimer = null;
+function pvSoon() {                              // resync images arrived: rebuild the playback list in seq order (same image stays shown)
+  clearTimeout(pvTimer);
+  pvTimer = setTimeout(() => { if (!P.rec && !P.playing) pvBuild("keep"); else pvSoon(); }, 600);
 }
 function pvSetPlaying(on) { P.playing = on; $("pvPlay").textContent = on ? "⏸ Pause" : "▶ Play"; if (!on) clearTimeout(P.timer); }
 async function pvLoop() {
@@ -3750,6 +3994,11 @@ q("[data-pm]").forEach(btn => btn.addEventListener("click", () => {
   q("[data-pm]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
   P.mode = btn.dataset.pm; pvBuild("keep");
 }));
+q("[data-pi]").forEach(btn => btn.addEventListener("click", () => {   // IMU panel on / off (independent of the camera choice)
+  if (P.rec) return;
+  P.imu = !P.imu; btn.setAttribute("aria-pressed", String(P.imu)); SET.pvImu = P.imu; saveSettings(); pvBuild("keep");
+}));
+q("[data-pi]").forEach(b => b.setAttribute("aria-pressed", String(P.imu)));
 $("pv").addEventListener("click", () => { if (!P.rec) (P.playing ? pvSetPlaying(false) : pvPlay()); });
 document.addEventListener("keydown", e => {
   if (e.target.closest("input, select, textarea, dialog") || !$("pv").matches(":hover")) return;
@@ -4458,6 +4707,11 @@ const TABS = (() => {
 })();
 
 PEEK_IMU.mount($("imuCard"));                              // v27: IMU orientation panel (3D capsule + pattern strip)
+PEEK_IMU.mountLive($("liveImu"), $("iMeta"));              // third live box next to Front / Back
+{ const ax = PEEK_IMU.axis(), sel = $("liveAxis"), flip = $("liveFlip");
+  sel.value = ax.long; flip.setAttribute("aria-pressed", String(ax.sign < 0));
+  sel.onchange = () => PEEK_IMU.setAxis(sel.value, PEEK_IMU.axis().sign);
+  flip.onclick = () => { const a = PEEK_IMU.axis(); PEEK_IMU.setAxis(a.long, -a.sign); flip.setAttribute("aria-pressed", String(a.sign > 0)); }; }
 crSelect(SET.crTab || "trends"); simInit(); ctlInit(); ledSingleUi();
 $("rpPrint").addEventListener("click", printReport);
 $("rpDl").addEventListener("click", downloadReport);
