@@ -145,7 +145,7 @@ button:disabled { opacity: .45; cursor: default; }
 @keyframes beat { from { opacity: 1; transform: scale(1.4); } to { opacity: 0; transform: scale(1); } }
 
 /* ---------- Instrument rail (KPIs) ---------- */
-.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 14px; background: var(--panel);
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 14px; background: var(--panel);
   border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
 .kpi { position: relative; padding: 14px 16px 13px; min-width: 0; }
 .kpi + .kpi { border-left: 1px solid var(--line); }
@@ -1233,7 +1233,7 @@ header.top > .wrap > #btnTheme:not(#_) { width: 36px; }
 .kpi .label:not(#_)::before { content: "" !important; display: block; flex: none; width: 18px; height: 18px; margin: 0; border-radius: 0; background: var(--muted);
   -webkit-mask: var(--k-icon) center / contain no-repeat; mask: var(--k-icon) center / contain no-repeat; }
 .kpi.ok .label:not(#_)::before { background: var(--st-ok); } .kpi.warn .label:not(#_)::before { background: var(--st-warn); } .kpi.bad .label:not(#_)::before { background: var(--st-bad); }
-#kImages { --k-icon: var(--k-img); } #kLink { --k-icon: var(--k-deliv); } #kBatt { --k-icon: var(--k-pill); }
+#kImages { --k-icon: var(--k-img); } #kCap { --k-icon: var(--k-img); } #kRun { --k-icon: var(--k-pill); } #kLink { --k-icon: var(--k-deliv); } #kBatt { --k-icon: var(--k-pill); }
 #kDr { --k-icon: var(--k-dr); } #kRssi { --k-icon: var(--k-sig); } #kRate { --k-icon: var(--k-rate); }
 
 /* ================= v8: Rooms picker ================= */
@@ -1426,14 +1426,6 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
       <div class="cb-grp"><button id="ctlStart" class="primary">▶ Start</button><button id="ctlStop">■ Stop</button></div>
       <div class="cb-grp cb-cams"><label class="ctl-sw"><input type="checkbox" id="ctlCamF"><span class="f">Front cam</span></label>
         <label class="ctl-sw"><input type="checkbox" id="ctlCamB"><span class="b">Back cam</span></label></div>
-      <div class="cb-led ctl-led" data-cam="f"><span class="cb-t f">Front LED</span>
-        <div class="filters ctl-col" role="group" aria-label="Front LED colour"><button data-led="AA"></button><button data-led="BB"></button></div>
-        <input type="range" min="0" max="100" step="1" value="0" aria-label="Front LED intensity"><output>0%</output></div>
-      <div class="cb-led ctl-led" data-cam="b"><span class="cb-t b">Back LED</span>
-        <div class="filters ctl-col" role="group" aria-label="Back LED colour"><button data-led="AA"></button><button data-led="BB"></button></div>
-        <input type="range" min="0" max="100" step="1" value="0" aria-label="Back LED intensity"><output>0%</output></div>
-      <div class="cb-grp"><span class="cb-t">Res</span><select id="ctlRes" aria-label="Camera resolution"><option value="0">QQVGA 160×120</option><option value="1">QVGA 320×240</option><option value="2" selected>VGA 640×480</option></select><button id="ctlResGo">Set</button></div>
-      <div class="cb-grp"><span class="cb-t">TX</span><input id="ctlTx" type="number" min="0" max="10" step="1" value="0" inputmode="numeric" style="width:60px" aria-label="TX power dBm, 0 to 10"><span class="cb-t">dBm</span><button id="ctlTxGo">Set</button></div>
       <div class="cb-grp"><button id="ctlTime" title="Sends the PC clock (hour, minute, second)">Sync time</button><button id="ctlMore">More…</button></div>
     </div>
   </div>
@@ -1481,6 +1473,11 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
       <div class="value" id="battV">–<small>V</small></div>
       <div class="sub"><span>Min <b id="battMin">–</b></span><span>Max <b id="battMax">–</b></span><span id="battDrain"></span></div>
     </div>
+    <div class="card kpi" id="kRun"><div class="accent"></div>
+      <div class="label" title="Capsule run time since its last start, from the timestamp in every frame (bytes 10..13)">Pill run time</div>
+      <div class="value" id="runV">–</div>
+      <div class="sub"><span id="runSub">No v2 frame yet</span></div>
+    </div>
     <div class="card kpi" id="kDr"><div class="accent"></div>
       <div class="label" title="Battery of the data recorder (DR), BLE characteristic 6e400004">DR battery</div>
       <div class="value" id="drV">–<small>V</small></div>
@@ -1490,7 +1487,13 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
     <div class="card kpi" id="kRssi"><div class="accent"></div>
       <div class="label">Radio signal</div>
       <div class="value" id="kRssiV">–</div>
-      <div class="sub"><span id="kRssiSrc">No source yet</span><span>BLE <b id="kBleV">–</b></span></div>
+      <div class="sub"><span id="kRssiSrc">No source yet</span><span>BLE <b id="kBleV">–</b></span><span title="TX power the capsule reports in its frames (byte 23)">TX <b id="kTxpV">–</b></span></div>
+    </div>
+    <div class="card kpi" id="kCap"><div class="accent"></div>
+      <div class="label" title="What the capsule really uses, read from every frame (Himax header bytes 5, 6 and frame bytes 23, 26)">Capsule camera</div>
+      <div class="value" id="kCapV">–</div>
+      <div class="sub"><span>LED <b id="kCapLed">–</b></span><span>TX <b id="kCapTx">–</b></span><span>Ver <b id="kCapVer">–</b></span></div>
+      <div class="sub"><span id="kCapSrc">No v2 frame yet</span></div>
     </div>
     <div class="card kpi" id="kRate"><div class="accent"></div>
       <div class="label">Throughput</div>
@@ -1615,8 +1618,21 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
       <section class="card o-imu" id="imuCard"></section>
 
       <section class="card o-ctl" id="ctlCard">
-        <h2>Capsule control <span class="act muted">Stream, cameras and LEDs are in the bar at the top</span></h2>
-        <p class="rm-note">Commands go to the nRF over BLE (characteristic 6e400002, write). The firmware does not report its settings back, so the controls show what was last sent from here.</p>
+        <h2>Capsule control <span class="act muted">Stream and cameras are in the bar at the top</span></h2>
+        <p class="rm-note">Commands go to the nRF over BLE (characteristic 6e400002, write) → DR → capsule at its next receive window (every 30th image).
+          The controls show what the capsule reports in its frames; a value sent from here stays "waiting" until the capsule reports it.</p>
+        <div class="ctl-box">
+          <h3>LED, resolution, TX power</h3>
+          <div class="ctl-now mono" id="ctlNow" style="font-size:.8rem;color:var(--muted)">Capsule: no v2 frame yet</div>
+          <div class="cb-led ctl-led" data-cam="f"><span class="cb-t f">Front LED</span>
+            <div class="filters ctl-col" role="group" aria-label="Front LED colour"><button data-led="AA"></button><button data-led="BB"></button></div>
+        <input type="range" min="0" max="100" step="1" value="0" aria-label="Front LED intensity"><output>0%</output></div>
+          <div class="cb-led ctl-led" data-cam="b"><span class="cb-t b">Back LED</span>
+            <div class="filters ctl-col" role="group" aria-label="Back LED colour"><button data-led="AA"></button><button data-led="BB"></button></div>
+        <input type="range" min="0" max="100" step="1" value="0" aria-label="Back LED intensity"><output>0%</output></div>
+          <div class="cb-grp" id="ctlResGrp" title="Option, not used now (RES_CTRL = false in the script)"><span class="cb-t">Res</span><select id="ctlRes" aria-label="Camera resolution"><option value="0">QQVGA 160×120</option><option value="1">QVGA 320×240</option><option value="2">VGA 640×480</option></select><button id="ctlResGo">Set</button></div>
+          <div class="cb-grp"><span class="cb-t">TX</span><input id="ctlTx" type="number" min="-9" max="10" step="1" value="0" inputmode="numeric" style="width:60px" aria-label="TX power dBm, -9 to 10"><span class="cb-t">dBm</span><button id="ctlTxGo">Set</button></div>
+        </div>
         <div class="ctl-box">
           <h3>Capture</h3>
           <div class="form">
@@ -1625,7 +1641,7 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
           </div>
           <div class="ctl-row"><button id="ctlCountGo">Send count</button><button id="ctlMethodGo">Send method</button></div>
         </div>
-        <p class="rm-note" id="ctlFwNote">Resolution and TX power are in the control bar at the top. Their opcodes are not set yet: fill FW_OP in the script with the values from the nRF rx_write_callback.</p>
+        <p class="rm-note" id="ctlFwNote">TX power opcode is not set: fill FW_OP in the script.</p>
         <div class="la-sub">Last commands</div>
         <pre class="mono" id="ctlHist" style="margin:0;font-size:.74rem;color:var(--muted);max-height:220px;overflow:auto;white-space:pre-wrap">None sent yet</pre>
       </section>
@@ -1716,9 +1732,17 @@ function radioRssiOf(f) {                // written by the recorder (STM32): v1 
   const v = f[k] > 127 ? f[k] - 256 : f[k];
   return v < 0 ? v : null;
 }
-// v2 frame (byte 2 = 0x02): 5 Himax LED arg (x2 = %), 6 Himax resolution, 10..13 pill timestamp ms since boot (BE),
+// v2 frame (byte 2 = 0x02): 5 Himax LED %, 6 Himax resolution, 10..13 pill timestamp ms since boot (BE),
 // 20..21 pill seq (BE), 22 radio RSSI (DR), 23 pill TX power int8 dBm, 24..25 DR seq, 26 settings version applied
 const RES_CODE_NAME = ["VGA", "QVGA", "QQVGA"];
+const RES_CODE_DIM = ["640×480", "320×240", "160×120"];
+const RES_CODE_UI = { 0: 2, 1: 1, 2: 0 };   // pill code -> ctlRes option value (UI: QQVGA 0, QVGA 1, VGA 2)
+var RES_CTRL = false;   // resolution control in the Control tab: option kept, switched off for now (true = enable)
+var CAP_PEND = { led: null, res: null, txp: null, t: 0 };   // last value sent from here and not yet reported by the capsule
+function pillSeqOf(f) { return (((f[14] >> 1) & 0x7F) << 16) | (f[20] << 8) | f[21]; }   // 23 bits: byte 14 bits 1..7 + bytes 20..21
+function frameKey(f) {                 // v2: camera + pill seq + pill time = one capture (a resent copy has the same key)
+  return f && f.length >= 29 && f[2] === 0x02 ? `${f[7]}:${pillSeqOf(f)}:${pillTsOf(f)}` : null;
+}
 function pillTsOf(f) { return f && f.length >= 27 && f[2] === 0x02 ? ((f[10] << 24) | (f[11] << 16) | (f[12] << 8) | f[13]) >>> 0 : null; }
 function fmtPillTs(ms) { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
   return `${h}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}.${String(ms % 1000).padStart(3, "0")}`; }
@@ -1757,15 +1781,15 @@ function parseSystemData(f) {          // same byte map as the capsule firmware 
     timeSecRaw: v2 ? null : f[10] | (f[11] << 8),
     imgCountDocumented: v2 ? null : f[12] | (f[13] << 8),
     imgCountObserved: f[25],                       // NOTE: also low byte of BE seq at 24–25
-    rxWindow: f[14] === 1,                         // v27: the capsule opens a 60 ms receive window after this frame
+    rxWindow: (f[14] & 1) === 1,                   // bit0: the capsule opens a receive window after this frame (bits 1..7 = pill seq high bits)
     imuValid: !!(f[19] & 1),                       // v27: bytes 15..19 = acc X Y Z (int8), gyro byte, flags
     pillMode: v2 ? null : f[26],
     radioRssi: radioRssiOf(f),
     pillTsMs: pillTsOf(f),                         // v2: ms since capsule boot
-    pillSeq: v2 ? (f[20] << 8) | f[21] : null,     // v2: frames built by the capsule (a jump = lost on the radio link)
+    pillSeq: v2 ? pillSeqOf(f) : null,             // v2: frames built by the capsule, 23 bits (a jump = lost on the radio link)
     txPowerDbm: v2 ? (f[23] > 127 ? f[23] - 256 : f[23]) : null,
     setVer: v2 ? f[26] : null,                     // v2: settings version the capsule applied
-    ledPct: v2 ? f[5] * 2 : null,                  // v2: Himax LED (arg x 2 = %)
+    ledPct: v2 ? f[5] : null,                      // v2: Himax LED brightness in % as the Himax reports it
     resCode: v2 ? f[6] : null,                     // v2: Himax resolution 0 VGA, 1 QVGA, 2 QQVGA
   };
 }
@@ -1958,6 +1982,7 @@ class FrameAssembler {
       return;
     }
     this.infoCount++;
+    this.kind = d[6] === 2 ? 2 : 1;       // nRF: 1 = live image, 2 = backlog image resent from its SD card (resync)
     if (this.mode === "stream") return;   // framing comes from the data stream itself
     const now = Date.now();
     this._flushOrphan(); this._cut(now);
@@ -1978,7 +2003,8 @@ class FrameAssembler {
       const frame = out.slice(0, this.totalLen), extra = this.bufLen - this.totalLen;
       this.totalLen = null; this.buf = []; this.bufLen = 0; this.head = null;
       if (extra > 0 && this.onOverrun) this.onOverrun(extra);
-      this.onComplete(frame);
+      const kind = this.kind || 1; this.kind = 1;   // the next image brings its own INFO
+      this.onComplete(frame, kind);
     }
   }
 }
@@ -2315,7 +2341,8 @@ function freshState() {
     countF: [], countB: [], lostT: [], gapT: [], batt: [], drb: [], rssiLink: [], rssiAdv: [], rssiRadio: [],
     frameT: [], frameBytes: [], lastTs: null, lastSeq: null, lastCrc: null, maxChunk: 0,
     lastSeqBy: {}, imgs: [], notes: [], repaired: 0, broken: 0, seqFirst: null, fb: 0, log: [],
-    lossDet: [], gapDet: [], orphan: [], overrun: [], link: [], fw: null, pend: new Map(), late: 0, recovered: 0 };
+    lossDet: [], gapDet: [], orphan: [], overrun: [], link: [], fw: null, pend: new Map(), late: 0, recovered: 0,
+    seenKeys: new Set(), dupDrop: 0, resynced: 0, pillPend: new Set() };   // resync: duplicate check, backlog count, pill seqs still expected
 }
 let S = freshState();
 const R = { connectedSince: null, connectedMs: 0, reconnects: 0, wasUnexpected: false, battAlarm: false, drWarn: false, drLow: false, slipNoted: false };
@@ -2456,6 +2483,8 @@ function ingestFrame(rec, live) {
   const seq = frame.length >= 26 ? (frame[24] << 8) | frame[25] : null;
   const crc = crc16ccitt(frame);
   const sysd = parseSystemData(frame);
+  { const k = frameKey(frame); if (k) S.seenKeys.add(k); }
+  if (rec.backlog) { S.resynced++; if (live && S.resynced % 20 === 1) note("info", `Resync: ${S.resynced} image(s) received from the DR SD card so far`, t); }
   S.lastSeq = seq; S.lastCrc = crc;
   if (label !== "?") { const ip = PEEK_IMU.fromFrame(frame, t, label, seq); if (ip) PEEK_IMU.push(ip); }   // v27: IMU sample (frame bytes 15..19)
   if (seq != null && S.lossDet.length) {                 // v11: a frame cut off earlier and now received complete (STM32 resend)
@@ -2477,15 +2506,18 @@ function ingestFrame(rec, live) {
       else if (d > 1 && d < 0x8000) {
         const g = { t, prevT, from: prev, to: seq, n: d - 1 };
         S.seqGap += d - 1; S.gapT.push(t); S.gapDet.push(g);
-        if (d - 1 <= 64) for (let k = 1; k < d; k++) S.pend.set((prev + k) & 0xFFFF, g);   // may still arrive late
+        //if (d - 1 <= 64) for (let k = 1; k < d; k++) S.pend.set((prev + k) & 0xFFFF, g);   // may still arrive late
+        if (d - 1 <= 2000) for (let k = 1; k < d; k++) S.pend.set((prev + k) & 0xFFFF, g);  // may still arrive late (resync from the DR SD card)
         if (live) note("warn", `Seq gap: ${d - 1} missing between ${prev} and ${seq}`, t);
       } else if (d >= 0x8000) {
         const g = S.pend.get(seq);
         if (g) { late = true; S.pend.delete(seq); g.n--; S.seqGap--; S.late = (S.late || 0) + 1;     // v10: out-of-order frame fills its gap
           if (live) note("info", `Seq ${seq} arrived late (after ${prev}); gap closed`, t); }
-        else if (live) note("info", `Seq went back ${prev} → ${seq} (device restart?)`, t);
+        else if (live && !rec.backlog) note("info", `Seq went back ${prev} → ${seq} (device restart?)`, t);
+        if (rec.backlog) late = true;           // an old image from the SD card: keep the pointer where it is
       }
-      if (S.pend.size > 4096) S.pend.clear();
+      //if (S.pend.size > 4096) S.pend.clear();
+      if (S.pend.size > 8192) S.pend.clear();
       S.lastSeqBy[key] = late ? prev : seq;     // a late frame must not move the "last seen" pointer back
     } else S.lastSeqBy[key] = seq;
   }
@@ -2494,14 +2526,27 @@ function ingestFrame(rec, live) {
     const key = SET.seq === "cam" ? label : "all";
     if (S.lastSeqBy[key] === seq) S.lastSeqBy[key] = rec.seqEnd;
   }
+  if (sysd && sysd.v2 && label !== "?" && !rec.backlog)  // v2: what the capsule really uses (shown in "Capsule camera", drives the controls); not from old images
+    S.cap = { t, led: sysd.ledPct, res: sysd.resCode, txp: sysd.txPowerDbm, ver: sysd.setVer, run: sysd.pillTsMs };
   if (sysd && sysd.v2 && label !== "?") {               // v2: pill seq counts every frame the capsule built; the DR seq (24..25) only counts what arrived
     const ps = sysd.pillSeq, pp = S.lastPillSeq;
+    let back = false;
     if (pp != null) {
-      const d = (ps - pp) & 0xFFFF;
-      if (d > 1 && d < 0x8000) { S.pillGap = (S.pillGap || 0) + d - 1; if (live) note("warn", `Radio loss: ${d - 1} frame(s) between pill seq ${pp} and ${ps} never reached the recorder`, t); }
-      else if (d >= 0x8000 && live) note("info", `Pill seq went back ${pp} → ${ps} (capsule restart?)`, t);
+      const d = (ps - pp) & 0x7FFFFF;
+      //if (d > 1 && d < 0x400000) { S.pillGap = (S.pillGap || 0) + d - 1; if (live) note("warn", `Radio loss: ${d - 1} frame(s) between pill seq ${pp} and ${ps} never reached the recorder`, t); }
+      //else if (d >= 0x400000 && live) note("info", `Pill seq went back ${pp} → ${ps} (capsule restart?)`, t);
+      if (d > 1 && d < 0x400000) {
+        S.pillGap = (S.pillGap || 0) + d - 1;
+        if (d - 1 <= 5000) for (let k = 1; k < d; k++) S.pillPend.add((pp + k) & 0x7FFFFF);   // may still come from the DR SD card (resync)
+        if (live) note("warn", `${d - 1} frame(s) missing between pill seq ${pp} and ${ps} (radio loss, or waiting on the DR SD card for resync)`, t);
+      } else if (d >= 0x400000) {
+        if (S.pillPend.delete(ps)) { back = true; S.pillGap = Math.max(0, (S.pillGap || 0) - 1); }   // a missing frame arrived late (resync)
+        else if (rec.backlog) back = true;                                                         // old image from the SD card
+        else if (live) note("info", `Pill seq went back ${pp} → ${ps} (capsule restart?)`, t);     // restart: the pointer follows
+      }
     }
-    S.lastPillSeq = ps;
+    if (S.pillPend.size > 20000) S.pillPend.clear();
+    if (!back) S.lastPillSeq = ps;              // a late frame must not move the pointer back
   }
   if (label === "F" || label === "B") S.fb++;
   if (label === "F") { S.f++; S.countF.push([t, S.f]); }
@@ -2528,7 +2573,9 @@ function ingestFrame(rec, live) {
   if (jpeg && label !== "?") {
     const img = { ts: t, seq, label, jpeg, frame, crc, v: sysd ? sysd.voltageV : null, rr, bytes: frame.length, url: null, jstatus: status, jfix: fix, dr };
     S.imgs.push(img);
-    if (live) { showLive(img); galleryAdd(img); pvOnNew(img); } else lastRestored[label] = img;
+    //if (live) { showLive(img); galleryAdd(img); pvOnNew(img); } else lastRestored[label] = img;
+    if (live) { if (!rec.backlog) { showLive(img); pvOnNew(img); } galleryAdd(img); }   // resync images: gallery / history only
+    else if (!rec.backlog) lastRestored[label] = img;
   } else if (!jpeg && live) note("warn", `No JPEG markers in frame seq ${seq} (${label}), raw kept`, t);
 
   log(`[frame] cam=${label} seq=${seq} bytes=${frame.length} crc=${hex4(crc)} jpeg=${status}${fix ? "(" + fix + ")" : ""} ` +
@@ -2570,14 +2617,19 @@ function checkBattery(v, t) {
   else if (v > th + 0.05) R.battAlarm = false;
 }
 
-function onLiveFrame(frame) {
+function onLiveFrame(frame, kind) {
   let seqEnd = null;
   if (frame.length > 27 && frame[2] === 0x03) {          // part of a split (VGA) frame: wait for all parts
     const j = livePartJoin(frame);
     if (!j) return;
     frame = j.frame; seqEnd = j.seqEnd;
   }
+  const key = frameKey(frame);
+  if (key && S.seenKeys.has(key)) {                     // resync sent an image we already have: drop the copy
+    S.dupDrop++; log(`[frame] duplicate dropped (${kind === 2 ? "resync" : "live"}) key=${key}`); return;
+  }
   const rec = { ts: Date.now(), frame };
+  if (kind === 2) rec.backlog = true;                   // resent from the DR SD card: history only, not the live view
   if (seqEnd != null) rec.seqEnd = seqEnd;
   if (frame.length >= 26) rec.seq = (frame[24] << 8) | frame[25];
   put("frames", rec); ingestFrame(rec, true);
@@ -2749,7 +2801,16 @@ function enhance(src, k = 3) {
   c.style.filter = "contrast(1.05) saturate(1.1)";
   return c;
 }
-function fitNode(box, el) {
+function fitNode(box, el) {                   // the shown size follows the resolution: VGA fills the box, QVGA half, QQVGA a quarter
+  const node = fitNode0(box, el);
+  if ((SET.imgMode || "fit") !== "native" && el.naturalWidth) {
+    const k = Math.min(1, el.naturalWidth / 640) * 100;
+    node.style.maxWidth = k + "%"; node.style.maxHeight = k + "%";
+    if (k < 100) { node.style.alignSelf = "center"; node.style.margin = "auto"; }
+  }
+  return node;
+}
+function fitNode0(box, el) {
   const mode = SET.imgMode || "fit"; box.dataset.mode = mode;
   el.style.width = el.style.height = "";
   if (mode === "enhanced") { const c = enhance(el); if (el._rotation) { const rc = rotateCanvas(c, el._rotation); rc.onclick = el.onclick; return rc; } c.onclick = el.onclick; c.setAttribute("role", "img"); c.setAttribute("aria-label", el.alt); return c; }
@@ -2771,7 +2832,7 @@ function showLive(img) {
     const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = `#${img.seq}${img.jstatus === "repaired" ? " · fixed" : ""}`;
     box._el = el; box._tag = tag;
     box.replaceChildren(fitNode(box, el), tag);
-    $(img.label === "F" ? "fMeta" : "bMeta").textContent = `${tClock(img.ts)} · ${kb(img.jpeg.length)}${img.rr != null ? ` · ${img.rr} dBm` : ""}`;
+    $(img.label === "F" ? "fMeta" : "bMeta").textContent = `${tClock(img.ts)} · ${kb(img.jpeg.length)} · ${el.naturalWidth}×${el.naturalHeight}${img.rr != null ? ` · ${img.rr} dBm` : ""}`;
     const shot = $(img.label === "F" ? "shotF" : "shotB");
     shot.classList.remove("flash"); void shot.offsetWidth; shot.classList.add("flash");
     clearTimeout(shot._ft); shot._ft = setTimeout(() => shot.classList.remove("flash"), 1300);
@@ -2943,9 +3004,9 @@ function renderLb() {
   const ipAcc = ip ? Math.hypot(ip.x, ip.y, ip.z) / 16 : null, ipGyr = ip && (ip.fl & 4) ? (ip.gyr * ip.gyr) / 16.4 : null;
   const items = [["Camera", img.label === "F" ? "Front" : "Back"], ["Seq", img.seq], ["Time", d.toLocaleDateString() + " " + tClock(img.ts)],
     ["Frame", img.bytes + " B"], ["JPEG", kb(img.jpeg.length) + (img.jstatus === "repaired" ? ` (header repaired: ${img.jfix})` : img.jstatus === "broken" ? " (header invalid)" : "")], ["CRC16", hex4(img.crc)], ["Battery", img.v != null ? img.v.toFixed(2) + " V" : "–"], ["Radio RSSI", img.rr != null ? img.rr + " dBm" : "–"],
-    ["Acc", ipAcc != null ? ipAcc.toFixed(2) + " g" : "–"], ["Gyro", ipGyr != null ? Math.round(ipGyr) + " dps" : "–"], ["RX window", img.frame.length > 14 && img.frame[14] === 1 ? "yes" : "–"],
-    ...(img.frame.length >= 27 && img.frame[2] === 0x02 ? (() => { const f = img.frame; return [["Pill time", fmtPillTs(pillTsOf(f))], ["Pill seq", (f[20] << 8) | f[21]],
-      ["TX power", (f[23] > 127 ? f[23] - 256 : f[23]) + " dBm"], ["LED", f[5] * 2 + "%"], ["Res", RES_CODE_NAME[f[6]] || f[6]], ["Settings ver", f[26]]]; })() : []),
+    ["Acc", ipAcc != null ? ipAcc.toFixed(2) + " g" : "–"], ["Gyro", ipGyr != null ? Math.round(ipGyr) + " dps" : "–"], ["RX window", img.frame.length > 14 && (img.frame[14] & 1) ? "yes" : "–"],
+    ...(img.frame.length >= 27 && img.frame[2] === 0x02 ? (() => { const f = img.frame; return [["Pill time", fmtPillTs(pillTsOf(f))], ["Pill seq", pillSeqOf(f)],
+      ["TX power", (f[23] > 127 ? f[23] - 256 : f[23]) + " dBm"], ["LED", f[5] + "%"], ["Res", RES_CODE_NAME[f[6]] || f[6]], ["Settings ver", f[26]]]; })() : []),
     ...(img.dr ? [["SD boot", img.dr.boot_id], ["Pill batt (SD)", img.dr.tx_batt ? (img.dr.tx_batt / 1000).toFixed(2) + " V" : "–"], ["DR batt (SD)", img.dr.rx_batt ? (img.dr.rx_batt / 1000).toFixed(2) + " V" : "–"],
       ["RSSI (SD)", img.dr.rssi ? img.dr.rssi + " dBm" : "–"], ["Seq check", img.dr.seqOk === false ? `MISMATCH (record ${img.dr.dev_seq})` : "ok"], ["Flags", "0x" + img.dr.flags.toString(16).toUpperCase()], ["File", `${img.dr.file} @${img.dr.off}`]] : []),
     ["", `${lbIdx + 1} / ${lbList.length}`]];
@@ -3014,6 +3075,7 @@ function renderStats() {
   const a = S.rssiLink[S.rssiLink.length - 1], ad = S.rssiAdv[S.rssiAdv.length - 1], rd = S.rssiRadio[S.rssiRadio.length - 1];
   const bleLast = [a, ad].filter(Boolean).sort((x, y) => y[0] - x[0])[0];
   $("kBleV").textContent = bleLast ? `${bleLast[1]} dBm` : "–";
+  capSync(now);
   if (rd) {                                   // v12: radio (capsule -> recorder) is the primary link
     const qn = radioQuality(rd[1]);
     $("kRssiV").innerHTML = `${rd[1]}<small>dBm</small><span class="bars q${qn}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
@@ -4266,8 +4328,42 @@ function ctlSend(bytes, what, record) {
   });
   return CTL.q;
 }
+// "Capsule camera" card + the controls follow what the capsule reports. A value sent from here stays "pending"
+// (control keeps the sent value) until the capsule reports it; the capsule applies settings only at its RX window.
+function capSync(now) {
+  const c = S.cap;
+  $("kTxpV").textContent = c && c.txp != null ? `${c.txp} dBm` : "–";
+  if (c && c.run != null) {                         // capsule run time: last timestamp + time since that frame (while frames keep coming)
+    const age = now - c.t, live = age < 120000, ms = c.run + (live ? age : 0), sec = Math.floor(ms / 1000);
+    const d = Math.floor(sec / 86400), h = Math.floor(sec / 3600) % 24, m = Math.floor(sec / 60) % 60;
+    $("runV").innerHTML = `${d ? d + "<small>d</small> " : ""}${h}<small>h</small> ${String(m).padStart(2, "0")}<small>m</small> ${String(sec % 60).padStart(2, "0")}<small>s</small>`;
+    $("runSub").textContent = live ? "since capsule start" : `last frame ${fmtAge(age)} ago`;
+    setKpi("kRun", live ? "ok" : "warn");
+  } else { $("runV").textContent = "–"; $("runSub").textContent = "No v2 frame yet"; setKpi("kRun", null); }
+  if (!c) { $("ctlNow").textContent = "Capsule: no v2 frame yet"; $("kCapV").textContent = "–"; $("kCapLed").textContent = "–"; $("kCapTx").textContent = "–"; $("kCapVer").textContent = "–";
+    $("kCapSrc").textContent = "No v2 frame yet"; setKpi("kCap", null); return; }
+  const P = CAP_PEND;
+  if (P.led != null && Math.abs(c.led - P.led) <= 1) P.led = null;          // the capsule rounds to 2 % steps
+  if (P.res != null && c.res === P.res) P.res = null;
+  if (P.txp != null && c.txp === P.txp) P.txp = null;
+  $("kCapV").innerHTML = `${RES_CODE_NAME[c.res] ?? "?" + c.res}<small>${RES_CODE_DIM[c.res] ?? ""}</small>`;
+  $("kCapLed").textContent = c.led + "%"; $("kCapTx").textContent = c.txp + " dBm"; $("kCapVer").textContent = c.ver;
+  $("ctlNow").textContent = `Capsule now: LED ${c.led}% · ${RES_CODE_NAME[c.res] ?? c.res} ${RES_CODE_DIM[c.res] ?? ""} · TX ${c.txp} dBm · settings ver ${c.ver}`;
+  const pend = [P.led != null ? `LED ${P.led}%` : "", P.res != null ? RES_CODE_NAME[P.res] : "", P.txp != null ? `TX ${P.txp} dBm` : ""].filter(Boolean);
+  $("kCapSrc").textContent = pend.length ? `Waiting for capsule: ${pend.join(", ")}` : `from capsule · ${fmtAge(now - c.t)} ago`;
+  setKpi("kCap", pend.length ? "warn" : "ok");
+  let ctlOk = false; try { ctlOk = !!CTL; } catch (e) { /* controls not set up yet */ }
+  if (!ctlOk) return;
+  const r = document.querySelector('.ctl-led[data-cam="f"] input[type=range]');
+  if (P.led == null && SET.ctl.f.pct !== c.led && !CTL.timers.f && document.activeElement !== r) { SET.ctl.f.pct = c.led; SET.ctl.b.pct = c.led; ctlRender(); }
+  const rs = $("ctlRes"), ui = RES_CODE_UI[c.res];                      // the dropdown shows what the capsule uses
+  if (P.res == null && ui != null && document.activeElement !== rs && rs.value !== String(ui)) rs.value = String(ui);
+  const tx = $("ctlTx");
+  if (P.txp == null && document.activeElement !== tx && tx.value !== String(c.txp)) tx.value = String(c.txp);
+}
 function ledSend(cam, record) {
   const s = SET.ctl[cam], v = Math.round(s.pct * 255 / 100);
+  CAP_PEND.led = s.pct; CAP_PEND.t = Date.now();
   return ctlSend([0x07, LED_OP[cam][s.led], v], LED_SINGLE ? `LED ${s.pct}%` : `${cam === "f" ? "front" : "back"} ${LED_NAME[s.led]} ${s.pct}%`, record);
 }
 function ctlRender() {
@@ -4277,6 +4373,7 @@ function ctlRender() {
     : CTL.flash && Date.now() < CTL.flash.until ? CTL.flash.text : "Control ready";
   q("#ctlBar button, #ctlBar input, #ctlBar select, #ctlCard button, #ctlCard input, #ctlCard select").forEach(el => { el.disabled = !ok; });
   $("ctlMore").disabled = false;
+  if (!RES_CTRL) $("ctlRes").disabled = $("ctlResGo").disabled = true;   // resolution option: kept, switched off for now
   for (const box of q(".ctl-led")) {
     const cam = box.dataset.cam, s = SET.ctl[cam];
     box.querySelectorAll("[data-led]").forEach(b => { b.textContent = LED_NAME[b.dataset.led]; b.setAttribute("aria-pressed", String(b.dataset.led === s.led)); });
@@ -4307,15 +4404,16 @@ function ctlInit() {
   $("ctlCountGo").onclick = () => { SET.ctl.count = num("ctlCount"); saveSettings(); ctlSend([0x07, 0x0B, SET.ctl.count], `image count ${SET.ctl.count}`, true); };
   $("ctlMethodGo").onclick = () => { SET.ctl.method = num("ctlMethod"); saveSettings(); ctlSend([0x07, 0x09, SET.ctl.method], `stream method ${SET.ctl.method}`, true); };
   // Resolution and TX power. Opcodes are NOT in the firmware command list shown above: set them to match nRF firmware, then they are sent as 07 <op> <value>.
-  const FW_OP = { res: 0x0C, txp: 0x0D };                 // DR STM32 Cmd_Apply: 07 0C rr = resolution, 07 0D pp = pill TX power
+  const FW_OP = { res: RES_CTRL ? 0x0C : null, txp: 0x0D };   // DR STM32 Cmd_Apply: 07 0C rr = resolution, 07 0D pp = pill TX power
   const RES_VAL = { 0: 2, 1: 1, 2: 0 };                   // UI QQVGA, QVGA, VGA -> pill code (0 VGA, 1 QVGA, 2 QQVGA)
   const RES_NAME = ["QQVGA 160x120", "QVGA 320x240", "VGA 640x480"];
-  $("ctlFwNote").hidden = FW_OP.res != null && FW_OP.txp != null;
-  $("ctlResGo").onclick = () => { if (FW_OP.res == null) { toast("Resolution opcode not set in FW_OP"); return; }
-    const v = parseInt($("ctlRes").value, 10); ctlSend([0x07, FW_OP.res, RES_VAL[v]], `resolution ${RES_NAME[v]}`, true); };
+  $("ctlFwNote").hidden = FW_OP.txp != null;
+  $("ctlRes").disabled = $("ctlResGo").disabled = !RES_CTRL;          // shown, but not usable while RES_CTRL is false
+  $("ctlResGo").onclick = () => { if (!RES_CTRL || FW_OP.res == null) { toast("Resolution control is switched off (RES_CTRL)"); return; }
+    const v = parseInt($("ctlRes").value, 10); CAP_PEND.res = RES_VAL[v]; CAP_PEND.t = Date.now(); ctlSend([0x07, FW_OP.res, RES_VAL[v]], `resolution ${RES_NAME[v]}`, true); };
   $("ctlTxGo").onclick = () => { if (FW_OP.txp == null) { toast("TX power opcode not set in FW_OP"); return; }
-    const d = Math.max(0, Math.min(10, parseInt($("ctlTx").value, 10) || 0)); $("ctlTx").value = d;   // the pill accepts at most +10 dBm
-    ctlSend([0x07, FW_OP.txp, d], `TX power ${d} dBm`, true); };
+    const d = Math.max(-9, Math.min(10, parseInt($("ctlTx").value, 10) || 0)); $("ctlTx").value = d;   // the pill accepts -9..+10 dBm
+    CAP_PEND.txp = d; CAP_PEND.t = Date.now(); ctlSend([0x07, FW_OP.txp, d], `TX power ${d} dBm`, true); };
   $("ctlMore").onclick = () => { crSelect("control"); $("ctlCard").scrollIntoView({ behavior: "smooth", block: "nearest" }); };
   $("btnCtl").onclick = () => { const h = document.querySelector("header.top"), on = !h.classList.contains("cb-open");
     h.classList.toggle("cb-open", on); $("btnCtl").setAttribute("aria-expanded", String(on)); };
