@@ -4334,10 +4334,12 @@ function capSync(now) {
   const c = S.cap;
   $("kTxpV").textContent = c && c.txp != null ? `${c.txp} dBm` : "–";
   if (c && c.run != null) {                         // capsule run time: last timestamp + time since that frame (while frames keep coming)
-    const age = now - c.t, live = age < 120000, ms = c.run + (live ? age : 0), sec = Math.floor(ms / 1000);
+    //const age = now - c.t, live = age < 120000, ms = c.run + (live ? age : 0), sec = Math.floor(ms / 1000);
+    const age = now - c.t, live = age < 120000, ms = c.run, sec = Math.floor(ms / 1000);   // only the timestamp of the last frame: changes when an image arrives
     const d = Math.floor(sec / 86400), h = Math.floor(sec / 3600) % 24, m = Math.floor(sec / 60) % 60;
     $("runV").innerHTML = `${d ? d + "<small>d</small> " : ""}${h}<small>h</small> ${String(m).padStart(2, "0")}<small>m</small> ${String(sec % 60).padStart(2, "0")}<small>s</small>`;
-    $("runSub").textContent = live ? "since capsule start" : `last frame ${fmtAge(age)} ago`;
+    //$("runSub").textContent = live ? "since capsule start" : `last frame ${fmtAge(age)} ago`;
+    $("runSub").textContent = live ? "at the last image" : `at the last image, ${fmtAge(age)} ago`;
     setKpi("kRun", live ? "ok" : "warn");
   } else { $("runV").textContent = "–"; $("runSub").textContent = "No v2 frame yet"; setKpi("kRun", null); }
   if (!c) { $("ctlNow").textContent = "Capsule: no v2 frame yet"; $("kCapV").textContent = "–"; $("kCapLed").textContent = "–"; $("kCapTx").textContent = "–"; $("kCapVer").textContent = "–";
