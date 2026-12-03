@@ -204,7 +204,9 @@ button:disabled { opacity: .45; cursor: default; }
 .o-play h2, .o-play h2:not(#_) { flex-wrap: wrap; row-gap: 6px; }
 .o-play h2 .filters, .o-play h2 .filters:not(#_) { flex-wrap: wrap; max-width: 100%; overflow: visible; }
 .o-play .filters [data-pi][aria-pressed="true"]:not(#_), .o-play .filters [data-pi][aria-pressed="true"]:hover:not(:disabled):not(#_) { background: var(--sel); color: var(--sel-ink); }
-.o-play h2 .pv-imu-tg:not(#_) { margin-left: 6px; }
+.o-play h2 .pv-imu-tg:not(#_), .card h2 .isp-tg:not(#_) { margin-left: 6px; }
+.card h2 .isp-tg [data-isp][aria-pressed="true"]:not(#_) { background: var(--sel); color: var(--sel-ink); }
+.o-gallery h2, .o-gallery h2:not(#_) { flex-wrap: wrap; row-gap: 6px; }
 .pv-imu { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
 .pv-imu-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; font-size: .8rem; margin: 0 0 6px; }
 .pv-imu-head .muted { color: var(--muted); font-size: .74rem; }
@@ -459,7 +461,8 @@ footer { margin-top: 20px; font-size: .76rem; color: var(--muted); text-align: c
 .ispPanel[hidden] { display: none; }
 .ispHead { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; } .ispHead .sp { flex: 1; } .ispHead button { padding: 3px 8px; font-size: .78rem; }
 .ispRows h4 { margin: 8px 0 2px; font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-.ispRow { display: grid; grid-template-columns: 58px 1fr 46px; align-items: center; gap: 6px; }
+.ispRow { display: grid; grid-template-columns: 96px 1fr 46px; align-items: center; gap: 6px; }
+.ispChk { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; font-size: .8rem; }
 .ispRow input[type=range] { width: 100%; accent-color: var(--blue); }
 .ispRow output { font-family: var(--mono); text-align: right; }
 </style>
@@ -1185,6 +1188,7 @@ header.top > .wrap > .spacer { margin: 0 -5px; }
 .ispRows h4:first-child:not(#_) { border-top: 0; padding-top: 0; margin-top: 16px; }
 .ispRow, .ispRow:not(#_) { display: grid; grid-template-columns: 72px minmax(0, 1fr) 6ch; align-items: center; column-gap: 14px; min-height: 30px; }
 .ispRow > span { white-space: nowrap; }
+.ispRow:not(#_):not(#__) { grid-template-columns: 104px minmax(0, 1fr) 6ch; }   /* SW-ISP labels are longer */
 .ispRow input[type=range] { width: 100%; }
 .ispRow output { font-family: var(--mono); text-align: right; color: var(--ink); }
 .ispRow.ux-changed output { color: var(--accent); font-weight: 600; }
@@ -1451,7 +1455,7 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
     <button class="icon" id="btnTheme" aria-label="Theme: auto" title="Theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>
     <button id="btnImg" title="Image size: Fit / Native / Enhanced">Image: Fit</button>
     <button id="btnIsp" hidden title="Original software ISP (removed: SW-ISP only)">ISP: On</button><button id="btnPyIsp" title="Python SW-ISP port: black level, gamma, AWB, lens shading, CCM, auto exposure and highlight roll-off">SW-ISP: Off</button>
-    <button id="btnIspTune" hidden title="Tune the ISP with sliders" aria-expanded="false" aria-controls="ispPanel">ISP ⚙</button>
+    <button id="btnIspTune" title="Tune the SW-ISP by hand (sliders)" aria-expanded="false" aria-controls="ispPanel">ISP ⚙</button>
     <button id="btnConn" class="primary">Connect</button>
     <button id="btnOpen" class="primary" hidden>Open file…</button>
     <button id="btnCtl" class="cb-toggle" aria-expanded="false" aria-controls="ctlBar">Control</button>
@@ -1562,7 +1566,8 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
       <section class="card o-play">
         <h2>Playback <span class="act filters" role="group" aria-label="Playback cameras">
           <button data-pm="F">Front</button><button data-pm="B">Back</button><button data-pm="FB" aria-pressed="true">F + B</button></span>
-          <span class="act filters pv-imu-tg" role="group" aria-label="Capsule panel"><button data-pi="1" aria-pressed="true" title="Show the capsule position (IMU) next to the images">IMU</button></span></h2>
+          <span class="act filters pv-imu-tg" role="group" aria-label="Capsule panel"><button data-pi="1" aria-pressed="true" title="Show the capsule position (IMU) next to the images">IMU</button></span>
+          <span class="act filters isp-tg" role="group" aria-label="Playback ISP"><button data-isp="pv" title="Playback (and exported video) with the SW-ISP">ISP</button></span></h2>
         <div class="player"><canvas id="pv" width="1280" height="480" aria-label="Image playback"></canvas><div class="pv-empty" id="pvEmpty">No images to play yet</div></div>
         <input type="range" id="pvSeek" min="0" max="0" value="0" step="1" aria-label="Playback position">
         <div class="pv-ctl">
@@ -1589,7 +1594,8 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
 
       <section class="card o-gallery">
         <h2>Gallery <span class="act filters" role="group" aria-label="Gallery filter">
-          <button data-g="all" aria-pressed="true">All</button><button data-g="F">Front</button><button data-g="B">Back</button><button data-g="broken">Broken</button></span></h2>
+          <button data-g="all" aria-pressed="true">All</button><button data-g="F">Front</button><button data-g="B">Back</button><button data-g="broken">Broken</button></span>
+          <span class="act filters isp-tg" role="group" aria-label="Gallery ISP"><button data-isp="gal" title="Gallery and image viewer with the SW-ISP">ISP</button></span></h2>
         <div class="gallery" id="gallery"><div class="empty">Images appear here as they arrive. Tap one to inspect it.</div></div>
         <div class="pager">
           <button id="gNewer">‹ Newer</button><span class="info" id="gInfo"></span><button id="gOlder">Older ›</button>
@@ -1682,6 +1688,7 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
             <div class="filters ctl-col" role="group" aria-label="Back LED colour"><button data-led="AA"></button><button data-led="BB"></button></div>
         <input type="range" min="0" max="100" step="1" value="0" aria-label="Back LED intensity"><output>0%</output></div>
           <div class="cb-grp" id="ctlResGrp" title="Option, not used now (RES_CTRL = false in the script)"><span class="cb-t">Res</span><select id="ctlRes" aria-label="Camera resolution"><option value="0">QQVGA 160×120</option><option value="1">QVGA 320×240</option><option value="2">VGA 640×480</option></select><button id="ctlResGo">Set</button></div>
+          <div class="cb-grp"><span class="cb-t">LED</span><input id="ctlLed" type="number" min="0" max="100" step="2" value="0" inputmode="numeric" style="width:60px" aria-label="LED brightness %, 0 to 100, both cameras"><span class="cb-t">%</span><button id="ctlLedGo">Set</button></div>
           <div class="cb-grp"><span class="cb-t">TX</span><input id="ctlTx" type="number" min="-9" max="10" step="1" value="0" inputmode="numeric" style="width:60px" aria-label="TX power dBm, -9 to 10"><span class="cb-t">dBm</span><button id="ctlTxGo">Set</button></div>
         </div>
         <div class="ctl-box">
@@ -2431,6 +2438,7 @@ const q = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const SET = { batt: 3.3, radioWeak: -100, seq: "frame", stale: null, theme: "dark", win: 1800000, repair: true, offInt: 2, framing: "stream", crTab: "trends", imgMode: "enhanced", isp: true };
 try { Object.assign(SET, JSON.parse(localStorage.getItem("peek1_settings") || "{}")); } catch { /* defaults */ }
 SET.isp = false; if (SET.pyIsp === undefined) SET.pyIsp = true;   // SW-ISP only: original ISP removed
+if (SET.galIsp === undefined) SET.galIsp = true; if (SET.pvIsp === undefined) SET.pvIsp = true;   // gallery / playback with the SW-ISP by default
 if (SET.theme === "auto") SET.theme = "dark";   // the toggle is light/dark only; "auto" (the old default) already rendered dark
 if (SET.imgV !== 2) { SET.imgMode = "enhanced"; SET.imgV = 2; }
 for (const k of ["rmBackend", "rmUrl", "rmKey", "rmRoom", "rmBaaUrl"]) delete SET[k];   // v19: remote viewing removed
@@ -2794,9 +2802,38 @@ const PYISP = {
   ccm:[1.389,-.127,-.262,-.135,1.655,-.520,.060,-.247,1.187],
   lscK:[-2.695,2.094], lscStrength:.6, lscMaxGain:2.5,
   aePercentile:95, aeTarget:.80, aeMin:.5, aeMax:8,
-  knee:.80, saturation:1, sharpen:.3, outGamma:2.2,
-  shadow:[10,30], highlight:[235,252], awb:true
+  knee:.80, saturation:1, sharpen:.15, outGamma:2.2,      /* sharpen was .3: it made the JPEG 8x8 blocks stand out */
+  shadow:[10,30], highlight:[235,252], awb:true,
+  chroma:4, denoise:.5                                      /* clean-up BEFORE the gains: chroma smooth radius (px), luma denoise 0..1 */
 };
+const PYISP_DEF = JSON.parse(JSON.stringify(PYISP));
+try { const sv = SET.pyP; if (sv && typeof sv === "object") for (const k of Object.keys(PYISP_DEF)) if (k in sv) PYISP[k] = sv[k]; } catch { /* defaults */ }
+let PYISP_V = 1;                                            // +1 at every change: cached ISP images are rebuilt
+function pyBump() { PYISP_V++; SET.pyP = JSON.parse(JSON.stringify(PYISP)); saveSettings(); }
+function boxBlur(a, w, h, r) {                              // separable box blur of one float plane, edges clamped
+  if (r < 1) return a;
+  const t = new Float32Array(a.length), o = new Float32Array(a.length), n = 2 * r + 1;
+  for (let y = 0; y < h; y++) { const row = y * w; let s = 0;
+    for (let k = -r; k <= r; k++) s += a[row + Math.min(w - 1, Math.max(0, k))];
+    for (let x = 0; x < w; x++) { t[row + x] = s / n; s += a[row + Math.min(w - 1, x + r + 1)] - a[row + Math.max(0, x - r)]; } }
+  for (let x = 0; x < w; x++) { let s = 0;
+    for (let k = -r; k <= r; k++) s += t[Math.min(h - 1, Math.max(0, k)) * w + x];
+    for (let y = 0; y < h; y++) { o[y * w + x] = s / n; s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
+  return o;
+}
+/* The camera JPEG is about quality 30 with 4:2:0 colour: its colour is stored in 16x16 blocks. The ISP gains (WB about 2..4x,
+   AE up to 8x, CCM, saturation) multiply those block steps, so the ISP image looked pixelated. Smoothing the colour planes
+   (and a little of the brightness) before the gains removes the blocks; the detail stays in the brightness. */
+function pySmooth(d, w, h, cr, dn) {
+  const n = w * h, Y = new Float32Array(n), Cb = new Float32Array(n), Cr = new Float32Array(n);
+  for (let p = 0, i = 0; p < n; p++, i += 4) { const R = d[i], G = d[i + 1], B = d[i + 2];
+    Y[p] = .299 * R + .587 * G + .114 * B; Cb[p] = -.168736 * R - .331264 * G + .5 * B; Cr[p] = .5 * R - .418688 * G - .081312 * B; }
+  const cb = boxBlur(Cb, w, h, cr), crr = boxBlur(Cr, w, h, cr), yb = dn > 0 ? boxBlur(Y, w, h, 1) : Y;
+  for (let p = 0, i = 0; p < n; p++, i += 4) {
+    const y = Y[p] + dn * (yb[p] - Y[p]), u = cb[p], v = crr[p];
+    d[i] = Math.max(0, Math.min(255, y + 1.402 * v)); d[i + 1] = Math.max(0, Math.min(255, y - .344136 * u - .714136 * v)); d[i + 2] = Math.max(0, Math.min(255, y + 1.772 * u));
+  }
+}
 function percentile(values, p) {
   if (!values.length) return 0;
   values.sort((a,b)=>a-b);
@@ -2808,6 +2845,7 @@ function pythonSwispCanvas(src) {
   const g=c.getContext("2d",{willReadFrequently:true}); g.drawImage(src,0,0,w,h);
   const im=g.getImageData(0,0,w,h), d=im.data, n=w*h, lum=[], ratios=[];
   const P=PYISP, black=P.black, gamma=P.inGamma;
+  if ((P.chroma|0) > 0 || P.denoise > 0) pySmooth(d, w, h, P.chroma|0, +P.denoise || 0);   // remove the JPEG colour blocks first
   // Estimate auto white balance from bright, unclipped pixels.
   for(let i=0;i<d.length;i+=4){
     const r=d[i], gg=d[i+1], b=d[i+2];
@@ -2876,7 +2914,8 @@ function rotateCanvas(src, deg) {
 }
 function imageCanvas(img, useIsp=(SET.isp || SET.pyIsp)) {
   const im=new Image(); im.src=imgUrl(img);
-  return new Promise(resolve=>{im.onerror=()=>{toast("Image could not be decoded");resolve(im);};im.onload=()=>{let c=useIsp?(SET.pyIsp?pythonSwispCanvas(im):ispCanvas(im)):im;if(img.rotation)c=rotateCanvas(c,img.rotation);resolve(c);};});
+  //return new Promise(resolve=>{im.onerror=()=>{toast("Image could not be decoded");resolve(im);};im.onload=()=>{let c=useIsp?(SET.pyIsp?pythonSwispCanvas(im):ispCanvas(im)):im;if(img.rotation)c=rotateCanvas(c,img.rotation);resolve(c);};});
+  return new Promise(resolve=>{im.onerror=()=>{toast("Image could not be decoded");resolve(im);};im.onload=()=>{let c=useIsp?pythonSwispCanvas(im):im;if(img.rotation)c=rotateCanvas(c,img.rotation);resolve(c);};});
 }
 
 async function ispUrl(img, fmt = "png") {             // blob URL of the corrected image for <img> elements (cached per image)
@@ -2890,6 +2929,28 @@ async function ispUrl(img, fmt = "png") {             // blob URL of the correct
 }
 
 // ---------------- images ----------------
+// SW-ISP image of one frame as a blob URL (gallery thumbnails), cached per image + ISP version, built one at a time
+const PYQ = { busy: false, list: [] };
+function pyUrl(img) {
+  if (img.pyV === PYISP_V && img.pyUrl) return Promise.resolve(img.pyUrl);
+  return new Promise(res => { PYQ.list.push([img, res]); pyNext(); });
+}
+async function pyNext() {
+  if (PYQ.busy || !PYQ.list.length) return;
+  PYQ.busy = true;
+  const [img, res] = PYQ.list.shift();
+  try {
+    if (!(img.pyV === PYISP_V && img.pyUrl)) {
+      const bm = await createImageBitmap(new Blob([img.jpeg], { type: "image/jpeg" }));
+      const c = pythonSwispCanvas(bm); bm.close();
+      const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
+      if (img.pyUrl) URL.revokeObjectURL(img.pyUrl);
+      img.pyUrl = URL.createObjectURL(blob); img.pyV = PYISP_V;
+    }
+    res(img.pyUrl);
+  } catch { res(imgUrl(img)); }                     // cannot decode: show the original
+  PYQ.busy = false; setTimeout(pyNext, 0);
+}
 function imgUrl(img) { return img.url || (img.url = URL.createObjectURL(new Blob([img.jpeg], { type: "image/jpeg" }))); }
 function enhance(src, k = 3) {
   const c = document.createElement("canvas");
@@ -3028,6 +3089,62 @@ function ispAsC() {                                   // the current numbers as 
 }
 `;
 }
+// v30: the panel tunes the SW-ISP (the one in use). [label, key, index or null, min, max, step]
+const PY_ROWS = [
+  ["Clean-up (JPEG blocks)", [["Chroma smooth", "chroma", null, 0, 8, 1], ["Denoise", "denoise", null, 0, 1, .05], ["Sharpen", "sharpen", null, 0, 1, .05]]],
+  ["White balance (Auto WB off = these gains)", [["WB red", "wb", 0, 1, 6, .01], ["WB blue", "wb", 2, 1, 4, .01]]],
+  ["Exposure", [["AE target", "aeTarget", null, .3, 1, .01], ["AE max gain", "aeMax", null, 1, 8, .1], ["Highlight knee", "knee", null, .5, 1, .01]]],
+  ["Colour and tone", [["Saturation", "saturation", null, 0, 2, .01], ["Gamma in", "inGamma", null, 1, 2.4, .01], ["Gamma out", "outGamma", null, 1.4, 3, .01],
+    ["Black R", "black", 0, 0, 40, 1], ["Black G", "black", 1, 0, 40, 1], ["Black B", "black", 2, 0, 40, 1]]],
+  ["Lens shading", [["Strength", "lscStrength", null, 0, 1, .01], ["Max gain", "lscMaxGain", null, 1, 4, .05]]],
+  ["Colour matrix (output ← input)", [["R ← R", "ccm", 0, -2, 2, .01], ["R ← G", "ccm", 1, -2, 2, .01], ["R ← B", "ccm", 2, -2, 2, .01],
+    ["G ← R", "ccm", 3, -2, 2, .01], ["G ← G", "ccm", 4, -2, 2, .01], ["G ← B", "ccm", 5, -2, 2, .01],
+    ["B ← R", "ccm", 6, -2, 2, .01], ["B ← G", "ccm", 7, -2, 2, .01], ["B ← B", "ccm", 8, -2, 2, .01]]]
+];
+function pyRefresh(full) {                            // live boxes + lightbox while dragging; gallery + playback when released
+  cancelAnimationFrame(ispRaf);
+  ispRaf = requestAnimationFrame(() => {
+    for (const id of ["boxF", "boxB"]) { const bx = $(id); if (bx._el) bx.replaceChildren(fitNode(bx, bx._el), bx._tag); }
+    try { if ($("lb").open) renderLb(); } catch { /* optional */ }
+    if (full) {
+      try { for (const v of P.cache.values()) if (v && v.close) v.close(); P.cache.clear(); pvRender(); } catch { /* playback not ready */ }
+      try { renderGallery(true); } catch { /* optional */ }
+    }
+  });
+}
+function pyPanelInit() {
+  const rows = $("ispRows"); rows.replaceChildren();
+  const syncs = [];
+  { const row = document.createElement("label"); row.className = "ispChk";        // auto white balance on / off
+    const c = document.createElement("input"); c.type = "checkbox"; c.id = "pyAwb";
+    row.append(c, document.createTextNode(" Auto white balance (per image)"));
+    c.onchange = () => { PYISP.awb = c.checked; if (!SET.pyIsp) pyIspToggle(true); pyBump(); pyRefresh(true); };
+    const sy = () => { c.checked = !!PYISP.awb; }; syncs.push(sy); sy(); rows.appendChild(row); }
+  for (const [title, items] of PY_ROWS) {
+    const h = document.createElement("h4"); h.textContent = title; rows.appendChild(h);
+    for (const [label, key, idx, min, max, step] of items) {
+      const row = document.createElement("div"); row.className = "ispRow";
+      const lab = document.createElement("span"); lab.textContent = label;
+      const inp = document.createElement("input"); inp.type = "range"; inp.min = min; inp.max = max; inp.step = step; inp.setAttribute("aria-label", `${title} ${label}`);
+      const out = document.createElement("output");
+      const get = () => idx == null ? PYISP[key] : PYISP[key][idx];
+      const put = v => { if (idx == null) PYISP[key] = v; else PYISP[key][idx] = v; };
+      const dec = step >= 1 ? 0 : 2;
+      const show = () => { inp.value = get(); out.textContent = (+get()).toFixed(dec); };
+      inp.addEventListener("input", () => { put(+inp.value); out.textContent = (+inp.value).toFixed(dec); if (!SET.pyIsp) pyIspToggle(true); pyBump(); pyRefresh(false); });
+      inp.addEventListener("change", () => pyRefresh(true));
+      syncs.push(show); show(); row.append(lab, inp, out); rows.appendChild(row);
+    }
+  }
+  ISP_SYNC = () => syncs.forEach(f => f());
+  const open = on => { $("ispPanel").hidden = !on; $("btnIspTune").setAttribute("aria-expanded", String(on)); };
+  $("btnIspTune").onclick = () => open($("ispPanel").hidden);
+  $("ispClose").onclick = () => open(false);
+  $("ispReset").onclick = () => { Object.assign(PYISP, JSON.parse(JSON.stringify(PYISP_DEF))); pyBump(); ISP_SYNC(); pyRefresh(true); toast("SW-ISP values reset"); };
+  $("ispCopy").textContent = "Copy values"; $("ispCopy").title = "Copy the current SW-ISP values (JSON, same names as the Python script)";
+  $("ispCopy").onclick = async () => { const t = JSON.stringify(PYISP, null, 1); try { await navigator.clipboard.writeText(t); toast("SW-ISP values copied"); } catch { window.prompt("Copy these values:", t); } };
+  $("ispPanel").querySelector(".ispHead b").textContent = "SW-ISP tuning";
+}
 function ispPanelInit() {
   const rows = $("ispRows"); rows.replaceChildren();
   const syncs = [];
@@ -3053,7 +3170,8 @@ function ispPanelInit() {
   $("ispReset").onclick = () => { ISP.gain = ISP_DEF.gain.slice(); ISP.ccm = ISP_DEF.ccm.slice(); ISP.gamma = ISP_DEF.gamma; ISP.q = ISP_DEF.q; ispBump(); ISP_SYNC(); ispRefresh(true); toast("ISP values reset"); };
   $("ispCopy").onclick = async () => { const t = ispAsC(); try { await navigator.clipboard.writeText(t); toast("C code copied: paste it over isp_params_default()"); } catch { window.prompt("Copy this C code:", t); } };
 }
-ispPanelInit();
+//ispPanelInit();
+pyPanelInit();                                        // the panel now tunes the SW-ISP
 
 function filteredImgs() {
   return gFilter === "all" ? S.imgs : gFilter === "broken" ? S.imgs.filter(i => i.jstatus === "broken") : S.imgs.filter(i => i.label === gFilter);
@@ -3062,7 +3180,9 @@ const G = { page: 0 };
 function thumb(img) {
   const b = document.createElement("button"); b.className = "thumb " + img.label;
   b.setAttribute("aria-label", `${img.label === "F" ? "Front" : "Back"} seq ${img.seq} at ${tClock(img.ts)}`);
-  const im = document.createElement("img"); im.loading = "lazy"; im.alt = ""; if (SET.isp) ispUrl(img, "jpg").then(u => { im.src = u; }); else im.src = imgUrl(img);
+  //const im = document.createElement("img"); im.loading = "lazy"; im.alt = ""; if (SET.isp) ispUrl(img, "jpg").then(u => { im.src = u; }); else im.src = imgUrl(img);
+  const im = document.createElement("img"); im.loading = "lazy"; im.alt = "";
+  if (SET.galIsp) { im.src = imgUrl(img); pyUrl(img).then(u => { im.src = u; }); } else im.src = imgUrl(img);   // gallery ISP switch
   const s = document.createElement("span"); s.textContent = img.seq;
   b.append(im, s);
   if (img.pillTs != null) { const pt = document.createElement("span"); pt.className = "pt"; pt.textContent = fmtPillShort(img.pillTs); pt.title = `Pill time ${fmtPillTs(img.pillTs)}`; b.append(pt); }
@@ -3109,7 +3229,7 @@ function openLb(img) { lbList = filteredImgs(); lbIdx = Math.max(0, lbList.index
 function renderLb() {
   const img = lbList[lbIdx]; if (!img) return;
   { const lbi = $("lbImg"); lbi._tok = img;
-    imageCanvas(img, SET.isp).then(c => { if (lbi._tok === img) { if (!c.toBlob) { lbi.src = imgUrl(img); return; } c.toBlob(b => { if (lbi._tok !== img || !b) return; if (lbi._rotUrl) URL.revokeObjectURL(lbi._rotUrl); lbi._rotUrl=URL.createObjectURL(b); lbi.src=lbi._rotUrl; }, "image/png"); } });
+    imageCanvas(img, !!SET.galIsp).then(c => { if (lbi._tok === img) { if (!c.toBlob) { lbi.src = imgUrl(img); return; } c.toBlob(b => { if (lbi._tok !== img || !b) return; if (lbi._rotUrl) URL.revokeObjectURL(lbi._rotUrl); lbi._rotUrl=URL.createObjectURL(b); lbi.src=lbi._rotUrl; }, "image/png"); } });
     lbi.alt = `${img.label === "F" ? "Front" : "Back"} seq ${img.seq}`;
   }
   const d = new Date(img.ts);
@@ -3745,7 +3865,8 @@ async function pvBitmap(img) {
   if (P.cache.has(img)) { const v = P.cache.get(img); P.cache.delete(img); P.cache.set(img, v); return v; }
   let bm = null;
   try { bm = await createImageBitmap(new Blob([img.jpeg], { type: "image/jpeg" })); } catch { bm = null; }
-  if (bm && SET.isp) { const c = ispCanvas(bm); bm.close(); bm = c; }
+  //if (bm && SET.isp) { const c = ispCanvas(bm); bm.close(); bm = c; }
+  if (bm && SET.pvIsp) { const c = pythonSwispCanvas(bm); bm.close(); bm = c; }   // playback ISP switch
   P.cache.set(img, bm);
   while (P.cache.size > 90) { const k = P.cache.keys().next().value, v = P.cache.get(k); if (v && v.close) v.close(); P.cache.delete(k); }
   return bm;
@@ -3999,6 +4120,18 @@ q("[data-pi]").forEach(btn => btn.addEventListener("click", () => {   // IMU pan
   P.imu = !P.imu; btn.setAttribute("aria-pressed", String(P.imu)); SET.pvImu = P.imu; saveSettings(); pvBuild("keep");
 }));
 q("[data-pi]").forEach(b => b.setAttribute("aria-pressed", String(P.imu)));
+if (SET.galIsp === undefined) SET.galIsp = true; if (SET.pvIsp === undefined) SET.pvIsp = true;   // gallery / playback ISP: on by default
+q("[data-isp]").forEach(btn => {
+  const key = btn.dataset.isp === "gal" ? "galIsp" : "pvIsp";
+  btn.setAttribute("aria-pressed", String(!!SET[key]));
+  btn.addEventListener("click", () => {
+    if (key === "pvIsp" && P.rec) return;
+    SET[key] = !SET[key]; saveSettings(); btn.setAttribute("aria-pressed", String(SET[key]));
+    if (key === "pvIsp") { for (const v of P.cache.values()) if (v && v.close) v.close(); P.cache.clear(); pvRender(); }
+    else { renderGallery(true); try { if ($("lb").open) renderLb(); } catch { /* optional */ } }
+    toast(`${key === "pvIsp" ? "Playback" : "Gallery"}: ${SET[key] ? "with SW-ISP" : "original camera image"}`);
+  });
+});
 $("pv").addEventListener("click", () => { if (!P.rec) (P.playing ? pvSetPlaying(false) : pvPlay()); });
 document.addEventListener("keydown", e => {
   if (e.target.closest("input, select, textarea, dialog") || !$("pv").matches(":hover")) return;
@@ -4549,6 +4682,7 @@ function ledSingleUi() {
   SET.ctl.f.led = "AA";                                              // always the same command
   const f = document.querySelector('.ctl-led[data-cam="f"]'), b = document.querySelector('.ctl-led[data-cam="b"]');
   if (b) b.style.display = "none";
+  if (f) f.style.display = "none";                                  // v30: LED is a number + Set button now (like TX power); the slider row stays in the page, hidden
   if (f) {
     f.querySelector(".cb-t").textContent = "LED";
     f.querySelector(".ctl-col").style.display = "none";
@@ -4611,6 +4745,8 @@ function capSync(now) {
   if (P.res == null && ui != null && document.activeElement !== rs && rs.value !== String(ui)) rs.value = String(ui);
   const tx = $("ctlTx");
   if (P.txp == null && document.activeElement !== tx && tx.value !== String(c.txp)) tx.value = String(c.txp);
+  const le = $("ctlLed");                                                   // LED box shows what the capsule uses (unless a sent value is pending)
+  if (P.led == null && document.activeElement !== le && le.value !== String(c.led)) le.value = String(c.led);
 }
 function ledSend(cam, record) {
   const s = SET.ctl[cam], v = Math.round(s.pct * 255 / 100);
@@ -4662,6 +4798,11 @@ function ctlInit() {
   $("ctlRes").disabled = $("ctlResGo").disabled = !RES_CTRL;          // shown, but not usable while RES_CTRL is false
   $("ctlResGo").onclick = () => { if (!RES_CTRL || FW_OP.res == null) { toast("Resolution control is switched off (RES_CTRL)"); return; }
     const v = parseInt($("ctlRes").value, 10); CAP_PEND.res = RES_VAL[v]; CAP_PEND.t = Date.now(); ctlSend([0x07, FW_OP.res, RES_VAL[v]], `resolution ${RES_NAME[v]}`, true); };
+  $("ctlLedGo").onclick = () => {                         // LED: same as TX power, one value, sent with "Set"
+    const p = Math.max(0, Math.min(100, parseInt($("ctlLed").value, 10) || 0)); $("ctlLed").value = p;
+    SET.ctl.f.pct = p; SET.ctl.b.pct = p; saveSettings(); ledSend("f", true); };
+  $("ctlLed").addEventListener("keydown", e => { if (e.key === "Enter") $("ctlLedGo").click(); });
+  $("ctlTx").addEventListener("keydown", e => { if (e.key === "Enter") $("ctlTxGo").click(); });
   $("ctlTxGo").onclick = () => { if (FW_OP.txp == null) { toast("TX power opcode not set in FW_OP"); return; }
     const d = Math.max(-9, Math.min(10, parseInt($("ctlTx").value, 10) || 0)); $("ctlTx").value = d;   // the pill accepts -9..+10 dBm
     CAP_PEND.txp = d; CAP_PEND.t = Date.now(); ctlSend([0x07, FW_OP.txp, d], `TX power ${d} dBm`, true); };
@@ -4852,10 +4993,12 @@ applyTheme(); bindSettings();
 
   /* ISP panel: highlight Reset (and the changed values) once anything differs from the defaults. */
   const rows = $("ispRows"), reset = $("ispReset");
-  if (rows && reset && typeof ISP !== "undefined" && typeof ISP_DEF !== "undefined") {
-    const flat = o => [...o.gain, ...o.ccm, o.gamma, o.q];
+  if (rows && reset && typeof PYISP !== "undefined" && typeof PYISP_DEF !== "undefined") {
+    //const flat = o => [...o.gain, ...o.ccm, o.gamma, o.q];
+    const flat = o => PY_ROWS.flatMap(([, items]) => items.map(([, k, i]) => i == null ? o[k] : o[k][i]));   // same order as the SW-ISP rows
     const mark = () => {
-      const a = flat(ISP), d = flat(ISP_DEF), rs = rows.querySelectorAll(".ispRow");
+      //const a = flat(ISP), d = flat(ISP_DEF), rs = rows.querySelectorAll(".ispRow");
+      const a = flat(PYISP), d = flat(PYISP_DEF), rs = rows.querySelectorAll(".ispRow");
       let dirty = false;
       rs.forEach((r, i) => { const ch = Math.abs(a[i] - d[i]) > 1e-9; r.classList.toggle("ux-changed", ch); dirty = dirty || ch; });
       reset.classList.toggle("ux-dirty", dirty);
