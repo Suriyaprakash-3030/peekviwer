@@ -203,7 +203,18 @@ button:disabled { opacity: .45; cursor: default; }
 .pv-info { font-size: .78rem; color: var(--muted); margin-top: 6px; min-height: 1.2em; }
 .o-play h2, .o-play h2:not(#_) { flex-wrap: wrap; row-gap: 6px; }
 .o-rssi h2:not(#_) { flex-wrap: wrap; row-gap: 6px; } .o-rssi h2 .filters + .filters { margin-left: 6px; }
-#rsMain { display: block; width: 100%; height: 340px; cursor: crosshair; }
+#rsMain { display: block; width: 100%; height: 340px; cursor: grab; touch-action: none; }
+#rsMain.drag { cursor: grabbing; }
+.rs-live { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 4px 0 8px; align-items: stretch; }   /* 4 in a row when wide, 2 in the side panel */
+.rs-live figure { margin: 0; display: flex; flex-direction: column; } .rs-live figcaption { font-size: .74rem; color: var(--muted); margin-bottom: 3px; }
+#rsCap, #rsGauge { display: block; width: 100%; height: 160px; background: #0c0d10; border-radius: 8px; }
+.rs-img { height: 160px; background: #000; border-radius: 8px; overflow: hidden; display: grid; place-items: center; }
+.rs-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.rs-info { font-size: .76rem; line-height: 1.55; white-space: pre; overflow: hidden; align-self: center; }
+.rs-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0; font-size: .8rem; }
+.rs-tools .grow { flex: 1; } .rs-tools .muted, .rs-hint { color: var(--muted); font-size: .72rem; }
+.rs-hint { margin: 2px 0 4px; }
+.rs-ov { position: relative; } .rs-ov canvas.ov { position: absolute; inset: 0; pointer-events: none; }
 .rs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
 @media (max-width: 900px) { .rs-grid { grid-template-columns: 1fr; } }
 .rs-grid figure { margin: 0; } .rs-grid figcaption { font-size: .78rem; margin-bottom: 4px; } .rs-grid figcaption small { color: var(--muted); }
@@ -1656,14 +1667,29 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
           <button data-rx="time" aria-pressed="true">Time</button><button data-rx="idx">Image order</button></span>
           <span class="act filters" role="group" aria-label="RSSI range"><button data-rr="all" aria-pressed="true">All</button><button data-rr="1800">30 min</button><button data-rr="300">5 min</button></span></h2>
         <div class="rs-sum mono" id="rsSum">No images yet</div>
+        <div class="rs-live">
+          <figure><figcaption>Capsule</figcaption><canvas id="rsCap" aria-label="Capsule orientation at the shown image"></canvas></figure>
+          <figure><figcaption>Radio RSSI</figcaption><canvas id="rsGauge" aria-label="RSSI gauge"></canvas></figure>
+          <figure><figcaption id="rsImgCap">Image</figcaption><div class="rs-img"><img id="rsImg" alt=""></div></figure>
+          <div class="rs-info mono" id="rsInfo"></div>
+        </div>
+        <div class="rs-tools">
+          <button id="rsPlay">▶ Replay</button>
+          <label>Speed <select id="rsSpeed"><option value="5">5 img/s</option><option value="20" selected>20 img/s</option><option value="100">100 img/s</option><option value="500">500 img/s</option></select></label>
+          <span class="grow"></span>
+          <button id="rsZoomOut" title="Zoom out">−</button><button id="rsZoomIn" title="Zoom in">+</button><button id="rsZoomReset" title="Whole range">Reset zoom</button>
+          <span class="muted" id="rsZoomInfo"></span>
+        </div>
         <canvas id="rsMain" aria-label="Radio RSSI, losses and capsule tilt over time"></canvas>
+        <div class="rs-hint muted">Wheel = zoom at the mouse · drag = move · double-click = whole range · click a point = open the image · hover = show it above</div>
         <div class="rs-grid">
-          <figure><figcaption>RSSI vs long-axis angle <small>(resting samples)</small></figcaption><canvas id="rsPitch"></canvas></figure>
-          <figure><figcaption>RSSI vs roll <small>(resting samples)</small></figcaption><canvas id="rsRoll"></canvas></figure>
-          <figure><figcaption>RSSI distribution <small>(bars) and losses (red)</small></figcaption><canvas id="rsHist"></canvas></figure>
+          <figure><figcaption>RSSI vs long-axis angle <small>(resting samples)</small></figcaption><div class="rs-ov"><canvas id="rsPitch"></canvas><canvas class="ov" id="rsPitchOv"></canvas></div></figure>
+          <figure><figcaption>RSSI vs roll <small>(resting samples)</small></figcaption><div class="rs-ov"><canvas id="rsRoll"></canvas><canvas class="ov" id="rsRollOv"></canvas></div></figure>
+          <figure><figcaption>RSSI distribution <small>(bars) and losses (red)</small></figcaption><div class="rs-ov"><canvas id="rsHist"></canvas><canvas class="ov" id="rsHistOv"></canvas></div></figure>
         </div>
         <p class="rm-note">Top: radio RSSI of every image (<span style="color:var(--blue)">● front</span> <span style="color:var(--violet)">● back</span>), the running median (line), lost pill frames (red ticks), TX power changes (dashed) and moving periods (shaded).
-          Middle: capsule long-axis angle to the horizon (resting samples) and |acc| when moving. Bottom: which capsule orientation gives the better link. Click a point to open the image.</p>
+          Middle: capsule long-axis angle to the horizon (resting samples) and |acc| when moving. Bottom: which capsule orientation gives the better link.
+          Replay walks through the images: the capsule, the RSSI gauge and the image follow, and the ring in the bottom charts shows where that image sits.</p>
       </section>
 
       <section class="card o-loss" id="lossCard">
@@ -5172,13 +5198,13 @@ PEEK_IMU.mountLive($("liveImu"), $("iMeta"));              // third live box nex
   sel.value = ax.long; flip.setAttribute("aria-pressed", String(ax.sign < 0));
   sel.onchange = () => PEEK_IMU.setAxis(sel.value, PEEK_IMU.axis().sign);
   flip.onclick = () => { const a = PEEK_IMU.axis(); PEEK_IMU.setAxis(a.long, -a.sign); flip.setAttribute("aria-pressed", String(a.sign > 0)); }; }
-/* ---------------- v33: RSSI tab: radio link quality against time, losses and capsule orientation ----------------
+/* ---------------- v34: RSSI tab: radio link against time, losses and capsule orientation; zoom + animated replay ----------------
    Every image carries: radio RSSI (byte 22, written by the DR), pill seq + pill time, TX power (byte 23) and an IMU sample.
-   Resting IMU samples give the capsule orientation (long-axis angle to the horizon, roll), so the link can be compared per orientation. */
+   Resting IMU samples give the capsule orientation (long-axis angle to the horizon, roll), so the link can be compared per orientation.
+   Zoom: st.v = [a, b] part of the x range (0..1). Replay: st.cur walks through the images; the panels above follow it. */
 const RSSIP = (() => {
-  const st = { x: "time", range: "all", seen: -1, pts: [], hit: null };
-  const css = () => getComputedStyle(document.documentElement);
-  const cv = (n, d) => css().getPropertyValue(n).trim() || d;
+  const st = { x: "time", range: "all", seen: -1, pts: [], withR: [], v: [0, 1], cur: -1, hover: -1, play: false, pos: 0, last: 0, map: null, dirty: true, bg: null };
+  const cv = (n, d) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
   function size(c) {
     const dpr = window.devicePixelRatio || 1, W = c.clientWidth || 300, H = c.clientHeight || 150;
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
@@ -5186,7 +5212,11 @@ const RSSIP = (() => {
   }
   const med = a => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
   const pct = (a, p) => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(p * (b.length - 1))]; };
-  function collect() {                                   // one record per image in seq order (S.imgs), with its IMU, losses, TX power
+  const col = () => ({ ink: cv("--ink", "#E6EDF3"), muted: cv("--muted", "#8A8D96"), grid: cv("--grid", "#2a2b30"), fc: cv("--blue", "#58A6FF"), bc: cv("--violet", "#D2A8FF"),
+    bad: cv("--bad", "#E5534B"), warn: cv("--warn", "#D29922"), ok: cv("--ok", "#57AB5A") });
+  const rssiCol = v => v == null ? "#777" : v >= -70 ? "#57AB5A" : v >= -85 ? "#9BC53D" : v >= -95 ? "#D29922" : "#E5534B";
+
+  function collect() {                                   // one record per image in seq order (S.imgs)
     let list = S.imgs;
     if (st.range !== "all" && list.length) { const t1 = list[list.length - 1].ts - Number(st.range) * 1000; list = list.filter(i => i.ts >= t1); }
     const out = [];
@@ -5194,12 +5224,11 @@ const RSSIP = (() => {
       const im = list[k], f = im.frame, v2 = f.length > 27 && f[2] === 0x02;
       const e = imuOf(im), t = e && e.valid ? PEEK_IMU.tilt(e) : null;
       const tx = v2 ? (f[23] > 127 ? f[23] - 256 : f[23]) : null;
-      out.push({ im, k, ts: im.ts, rr: im.rr, cam: im.label, ps: im.pillSeq, pitch: t ? t.pitch : null, roll: t ? t.roll : null,
-        mag: e ? e.mag : null, moving: !!(e && !e.valid), tx: tx != null && tx >= -17 && tx <= 22 ? tx : null, lost: 0 });
+      out.push({ im, k, ts: im.ts, rr: im.rr || null, cam: im.label, ps: im.pillSeq, pitch: t ? t.pitch : null, roll: t ? t.roll : null, up: t ? t.up : null,
+        e, mag: e ? e.mag : null, moving: !!(e && !e.valid), tx: tx != null && tx >= -17 && tx <= 22 ? tx : null, lost: 0 });
     }
-    // lost pill frames before each image: seq jump that is not a single corrupted header (next one = old + 2)
-    // only where the DR seq is consecutive: then the frames are really missing between capsule and recorder (radio loss).
-    // A DR seq jump means the frames reached the recorder but are not in this page (BLE loss / broken image): not a radio loss.
+    // lost pill frames: only where the DR seq is consecutive (the frames are missing between capsule and recorder = radio loss),
+    // and not a single corrupted pill seq (its neighbours are 2 apart)
     for (let k = 1; k < out.length; k++) {
       const a = out[k - 1].ps, b = out[k].ps, c = out[k + 1] ? out[k + 1].ps : null, z = k >= 2 ? out[k - 2].ps : null;
       if (a == null || b == null || out[k].im.backlog) continue;
@@ -5207,131 +5236,278 @@ const RSSIP = (() => {
       if (da != null && db != null && ((db - da) & 0xFFFF) !== 1) continue;
       const d = (b - a) & PSM;
       if (!(d > 1 && d < PSH)) continue;
-      if (c != null && ((c - a) & PSM) === 2) continue;           // this frame has a corrupted pill seq
-      if (z != null && ((b - z) & PSM) === 2) continue;           // the frame before had a corrupted pill seq
+      if (c != null && ((c - a) & PSM) === 2) continue;
+      if (z != null && ((b - z) & PSM) === 2) continue;
       out[k].lost = d - 1;
     }
-    return out;
+    let lastUp = null; for (const p of out) { if (p.up) lastUp = p.up; p.pose = p.up || lastUp; }   // pose for the capsule panel
+    st.pts = out; st.withR = out.filter(p => p.rr != null);
+    let lo = Infinity, hi = -Infinity; for (const p of st.withR) { if (p.rr < lo) lo = p.rr; if (p.rr > hi) hi = p.rr; }
+    st.rmin = Math.min(-110, st.withR.length ? Math.floor(lo / 10) * 10 : -110); st.rmax = Math.max(-30, st.withR.length ? Math.ceil(hi / 10) * 10 : -30);
+    st.lo = lo; st.hi = hi;
+    if (out.length) { st.t0 = out[0].ts; st.t1 = Math.max(out[out.length - 1].ts, st.t0 + 1); }
+    if (st.cur >= out.length) st.cur = out.length - 1;
   }
-  function draw() {
-    const pts = collect(); st.pts = pts;
-    const main = $("rsMain"); if (!main || main.offsetParent === null) return;
-    const ink = cv("--ink", "#E6EDF3"), muted = cv("--muted", "#8A8D96"), grid = cv("--grid", "#2a2b30");
-    const fc = cv("--blue", "#58A6FF"), bc = cv("--violet", "#D2A8FF"), bad = cv("--bad", "#E5534B"), warn = cv("--warn", "#D29922"), ok = cv("--ok", "#57AB5A");
-    const withR = pts.filter(p => p.rr != null && p.rr !== 0);
-    const rr = withR.map(p => p.rr), lostN = pts.reduce((s, p) => s + p.lost, 0);
-    let rLo = Infinity, rHi = -Infinity; for (const v of rr) { if (v < rLo) rLo = v; if (v > rHi) rHi = v; }   // no Math.min(...big array)
-    // ---- summary ----
-    if (!pts.length) { $("rsSum").textContent = "No images yet"; size(main); ["rsPitch", "rsRoll", "rsHist"].forEach(id => size($(id))); return; }
+  const uOf = p => st.x === "time" ? (p.ts - st.t0) / (st.t1 - st.t0) : (st.pts.length <= 1 ? 0 : (p.k - st.pts[0].k) / (st.pts.length - 1));
+
+  function summary() {
+    const pts = st.pts, rr = st.withR.map(p => p.rr), lostN = pts.reduce((s, p) => s + p.lost, 0);
+    if (!pts.length) { $("rsSum").textContent = "No images yet"; return; }
     const weak = SET.radioWeak ?? -100, below = rr.filter(v => v < weak).length;
     const before = []; for (let k = 0; k < pts.length; k++) if (pts[k].lost) for (let j = Math.max(0, k - 3); j <= k; j++) if (pts[j].rr) before.push(pts[j].rr);
-    const bins = new Map(); for (const p of withR) if (p.pitch != null) { const b = Math.round(p.pitch / 30) * 30; if (!bins.has(b)) bins.set(b, []); bins.get(b).push(p.rr); }
+    const bins = new Map(); for (const p of st.withR) if (p.pitch != null) { const b = Math.round(p.pitch / 30) * 30; if (!bins.has(b)) bins.set(b, []); bins.get(b).push(p.rr); }
     const bl = [...bins].filter(([, a]) => a.length >= 5).map(([b, a]) => [b, med(a)]).sort((x, y) => y[1] - x[1]);
-    $("rsSum").innerHTML = `Images <b>${pts.length.toLocaleString()}</b> · RSSI median <b>${med(rr) ?? "–"} dBm</b> · 10% worst <b>${pct(rr, .1) ?? "–"}</b> · min <b>${rr.length ? rLo : "–"}</b>` +
+    $("rsSum").innerHTML = `Images <b>${pts.length.toLocaleString()}</b> · RSSI median <b>${med(rr) ?? "–"} dBm</b> · 10% worst <b>${pct(rr, .1) ?? "–"}</b> · min <b>${rr.length ? st.lo : "–"}</b>` +
       ` · below ${weak} dBm <b>${rr.length ? ((below / rr.length) * 100).toFixed(1) : 0}%</b> · lost pill frames <b>${lostN}</b>${before.length ? ` (RSSI around them: median <b>${med(before)}</b>)` : ""}` +
       (bl.length >= 2 ? ` · best angle <b>${bl[0][0]}°</b> (${bl[0][1]} dBm), worst <b>${bl[bl.length - 1][0]}°</b> (${bl[bl.length - 1][1]} dBm)` : "");
-    // ---- main: RSSI (top) + tilt (bottom), shared x ----
-    const { g, W, H } = size(main), L = 44, R = 10, T1 = 8, H1 = Math.round(H * .58), T2 = T1 + H1 + 18, H2 = H - T2 - 18;
-    const n = pts.length, t0 = pts[0].ts, t1 = pts[n - 1].ts || t0 + 1;
-    const X = st.x === "time" ? (p => L + ((p.ts - t0) / Math.max(1, t1 - t0)) * (W - L - R)) : (p => L + (n <= 1 ? 0 : (p.k - pts[0].k) / (n - 1)) * (W - L - R));
-    const rmin = Math.min(-110, rr.length ? Math.floor(rLo / 10) * 10 : -110), rmax = Math.max(-30, rr.length ? Math.ceil(rHi / 10) * 10 : -30);
-    const Y1 = v => T1 + (1 - (v - rmin) / (rmax - rmin)) * H1, Y2 = a => T2 + (1 - (a + 90) / 180) * H2;
-    g.font = "10px system-ui, sans-serif"; g.fillStyle = muted; g.strokeStyle = grid; g.lineWidth = 1;
-    for (let v = rmin; v <= rmax; v += 10) { const y = Math.round(Y1(v)) + .5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(v, L - 4, y); }
-    for (const a of [-90, -45, 0, 45, 90]) { const y = Math.round(Y2(a)) + .5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillText(a + "°", L - 4, y); }
+  }
+
+  // ---------- main chart (RSSI on top, tilt below) ----------
+  function drawMain() {
+    const c = $("rsMain"); if (!c || c.offsetParent === null) return;
+    const C = col(), pts = st.pts, { g, W, H } = size(c), L = 44, R = 10, T1 = 8, H1 = Math.round(H * .58), T2 = T1 + H1 + 18, H2 = H - T2 - 18;
+    if (!pts.length) { g.fillStyle = C.muted; g.font = "13px system-ui"; g.textAlign = "center"; g.fillText("No images yet", W / 2, H / 2); return; }
+    const [a, b] = st.v, PW = W - L - R;
+    const X = p => L + ((uOf(p) - a) / (b - a)) * PW, inV = p => { const u = uOf(p); return u >= a - 1e-9 && u <= b + 1e-9; };
+    const Y1 = v => T1 + (1 - (v - st.rmin) / (st.rmax - st.rmin)) * H1, Y2 = ang => T2 + (1 - (ang + 90) / 180) * H2;
+    const vis = pts.filter(inV), visR = vis.filter(p => p.rr != null), playing = st.play && st.cur >= 0, curK = st.cur;
+    g.font = "10px system-ui, sans-serif"; g.fillStyle = C.muted; g.strokeStyle = C.grid; g.lineWidth = 1;
+    for (let v = st.rmin; v <= st.rmax; v += 10) { const y = Math.round(Y1(v)) + .5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(v, L - 4, y); }
+    for (const ang of [-90, -45, 0, 45, 90]) { const y = Math.round(Y2(ang)) + .5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillText(ang + "°", L - 4, y); }
     g.save(); g.translate(10, T1 + H1 / 2); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillText("RSSI dBm", 0, 0); g.restore();
     g.save(); g.translate(10, T2 + H2 / 2); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillText("tilt", 0, 0); g.restore();
-    // moving periods (shaded in both plots)
-    g.fillStyle = warn; g.globalAlpha = .10;
-    for (let k = 0; k < n; k++) if (pts[k].moving) { const x = X(pts[k]); g.fillRect(x - 1, T1, 3, H1); g.fillRect(x - 1, T2, 3, H2); }
+    g.save(); g.beginPath(); g.rect(L, 0, PW, H); g.clip();
+    const fade = p => playing && st.pts.indexOf(p) > curK;            // replay: images after the cursor are faint
+    // moving periods
+    g.fillStyle = C.warn; g.globalAlpha = .10;
+    for (const p of vis) if (p.moving) { const x = X(p); g.fillRect(x - 1, T1, 3, H1); g.fillRect(x - 1, T2, 3, H2); }
     g.globalAlpha = 1;
-    // weak line
-    g.setLineDash([4, 3]); g.strokeStyle = bad; g.globalAlpha = .6; g.beginPath(); g.moveTo(L, Y1(weak)); g.lineTo(W - R, Y1(weak)); g.stroke(); g.globalAlpha = 1; g.setLineDash([]);
-    // TX power changes
-    let lastTx = null; g.strokeStyle = muted; g.fillStyle = muted; g.setLineDash([3, 4]);
-    for (const p of pts) if (p.tx != null && p.tx !== lastTx) { if (lastTx != null) { const x = Math.round(X(p)) + .5; g.beginPath(); g.moveTo(x, T1); g.lineTo(x, T2 + H2); g.stroke(); } g.textAlign = "left"; g.textBaseline = "top"; g.fillText(`TX ${p.tx} dBm`, X(p) + 3, T1 + 1); lastTx = p.tx; }
+    const weak = SET.radioWeak ?? -100;
+    g.setLineDash([4, 3]); g.strokeStyle = C.bad; g.globalAlpha = .6; g.beginPath(); g.moveTo(L, Y1(weak)); g.lineTo(W - R, Y1(weak)); g.stroke(); g.globalAlpha = 1; g.setLineDash([]);
+    let lastTx = null; g.strokeStyle = C.muted; g.fillStyle = C.muted; g.setLineDash([3, 4]);
+    for (const p of pts) if (p.tx != null && p.tx !== lastTx) { if (inV(p)) { const x = Math.round(X(p)) + .5; if (lastTx != null) { g.beginPath(); g.moveTo(x, T1); g.lineTo(x, T2 + H2); g.stroke(); } g.textAlign = "left"; g.textBaseline = "top"; g.fillText(`TX ${p.tx} dBm`, x + 3, T1 + 1); } lastTx = p.tx; }
     g.setLineDash([]);
-    // RSSI points (per pixel column when there are many)
-    for (const p of withR) { g.fillStyle = p.cam === "B" ? bc : fc; g.globalAlpha = n > 4000 ? .35 : .8; g.fillRect(X(p) - 1, Y1(p.rr) - 1, 2.5, 2.5); }
+    const dense = visR.length > 4000, ix = new Map(); pts.forEach((p, i) => ix.set(p, i));
+    for (const p of visR) { const f = playing && ix.get(p) > curK; g.fillStyle = p.cam === "B" ? C.bc : C.fc; g.globalAlpha = f ? .08 : dense ? .35 : .85; g.fillRect(X(p) - 1.2, Y1(p.rr) - 1.2, 2.6, 2.6); }
     g.globalAlpha = 1;
-    // running median (31 images)
-    g.strokeStyle = ink; g.lineWidth = 1.6; g.beginPath(); let started = false;
-    const step = Math.max(1, Math.floor(withR.length / 800));
-    for (let k = 0; k < withR.length; k += step) {
-      const w = withR.slice(Math.max(0, k - 15), k + 16).map(p => p.rr), y = Y1(med(w)), x = X(withR[k]);
+    // running median of the visible part
+    g.strokeStyle = C.ink; g.lineWidth = 1.6; g.beginPath(); let started = false;
+    const step = Math.max(1, Math.floor(visR.length / 800));
+    for (let k = 0; k < visR.length; k += step) {
+      if (playing && ix.get(visR[k]) > curK) break;
+      const w = visR.slice(Math.max(0, k - 15), k + 16).map(p => p.rr), y = Y1(med(w)), x = X(visR[k]);
       if (!started) { g.moveTo(x, y); started = true; } else g.lineTo(x, y);
     }
     g.stroke(); g.lineWidth = 1;
-    // losses
-    g.fillStyle = bad; for (const p of pts) if (p.lost) { const x = X(p); g.fillRect(x - 1, T1 + H1 - 10, 3, 10); }
-    // tilt: resting pitch (dots), moving |acc| (orange tick on top)
-    for (const p of pts) {
-      if (p.pitch != null) { g.fillStyle = p.cam === "B" ? bc : fc; g.globalAlpha = .6; g.fillRect(X(p) - 1, Y2(p.pitch) - 1, 2.5, 2.5); }
-      else if (p.moving && p.mag != null) { g.fillStyle = warn; g.globalAlpha = .7; g.fillRect(X(p) - 1, T2, 2, Math.min(H2, Math.abs(p.mag - 1) * H2)); }
+    g.fillStyle = C.bad; for (const p of vis) if (p.lost && !(playing && ix.get(p) > curK)) { const x = X(p); g.fillRect(x - 1, T1 + H1 - 12, 3, 12); }
+    for (const p of vis) {
+      const f = playing && ix.get(p) > curK;
+      if (p.pitch != null) { g.fillStyle = p.cam === "B" ? C.bc : C.fc; g.globalAlpha = f ? .06 : .65; g.fillRect(X(p) - 1.2, Y2(p.pitch) - 1.2, 2.6, 2.6); }
+      else if (p.moving && p.mag != null) { g.fillStyle = C.warn; g.globalAlpha = f ? .05 : .7; g.fillRect(X(p) - 1, T2, 2, Math.min(H2, Math.abs(p.mag - 1) * H2)); }
     }
     g.globalAlpha = 1;
-    // x labels
-    g.fillStyle = muted; g.textBaseline = "top";
+    // cursor (replay / hover) with a pulsing ring on its RSSI point
+    const ck = st.play ? st.cur : st.hover;
+    if (ck >= 0 && pts[ck] && inV(pts[ck])) {
+      const p = pts[ck], x = Math.round(X(p)) + .5, pulse = 4 + 3 * Math.abs(Math.sin(performance.now() / 180));
+      g.strokeStyle = C.ink; g.globalAlpha = .55; g.beginPath(); g.moveTo(x, T1); g.lineTo(x, T2 + H2); g.stroke(); g.globalAlpha = 1;
+      if (p.rr != null) { g.strokeStyle = rssiCol(p.rr); g.lineWidth = 2.5; g.beginPath(); g.arc(x, Y1(p.rr), pulse + 2, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1; }
+      if (p.pitch != null) { g.strokeStyle = C.ink; g.beginPath(); g.arc(x, Y2(p.pitch), 4, 0, Math.PI * 2); g.stroke(); }
+    }
+    g.restore();
+    // x labels for the visible window
+    g.fillStyle = C.muted; g.textBaseline = "top"; g.font = "10px system-ui, sans-serif";
     const lab = p => st.x === "time" ? (p.im.pillTs != null ? "pill " + fmtPillShort(p.im.pillTs) : new Date(p.ts).toLocaleTimeString([], { hour12: false })) : "#" + p.im.seq;
-    g.textAlign = "left"; g.fillText(lab(pts[0]), L, T2 + H2 + 4); g.textAlign = "right"; g.fillText(lab(pts[n - 1]), W - R, T2 + H2 + 4);
-    if (n > 2) { const m = pts[n >> 1]; g.textAlign = "center"; g.fillText(lab(m), X(m), T2 + H2 + 4); }
-    st.map = { X, Y1, T1, H1, T2, H2 };
-    // ---- RSSI vs angle scatters ----
+    if (vis.length) {
+      g.textAlign = "left"; g.fillText(lab(vis[0]), L, T2 + H2 + 4); g.textAlign = "right"; g.fillText(lab(vis[vis.length - 1]), W - R, T2 + H2 + 4);
+      if (vis.length > 2) { const m = vis[vis.length >> 1]; g.textAlign = "center"; g.fillText(lab(m), X(m), T2 + H2 + 4); }
+    }
+    st.map = { X, L, PW, a, b };
+    $("rsZoomInfo").textContent = (b - a) < .999 ? `zoom ×${(1 / (b - a)).toFixed(1)} · ${vis.length.toLocaleString()} images shown` : "";
+  }
+
+  // ---------- bottom charts (static) + overlay ring for the current image ----------
+  function drawBottom() {
+    const C = col(), withR = st.withR;
+    st.sc = {};
     const scatter = (id, key, lo, hi, tick) => {
-      const c = $(id), { g, W, H } = size(c), l = 36, r = 6, t = 6, b = 18;
-      const sx = v => l + ((v - lo) / (hi - lo)) * (W - l - r), sy = v => t + (1 - (v - rmin) / (rmax - rmin)) * (H - t - b);
-      g.font = "10px system-ui, sans-serif"; g.fillStyle = muted; g.strokeStyle = grid;
-      for (let v = rmin; v <= rmax; v += 20) { const y = Math.round(sy(v)) + .5; g.beginPath(); g.moveTo(l, y); g.lineTo(W - r, y); g.stroke(); g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(v, l - 3, y); }
-      for (let a = lo; a <= hi; a += tick) { g.textAlign = "center"; g.textBaseline = "top"; g.fillText(a + "°", sx(a), H - b + 3); }
+      const c = $(id); if (!c || c.offsetParent === null) return;
+      const { g, W, H } = size(c), l = 36, r = 6, t = 6, b = 18;
+      const sx = v => l + ((v - lo) / (hi - lo)) * (W - l - r), sy = v => t + (1 - (v - st.rmin) / (st.rmax - st.rmin)) * (H - t - b);
+      st.sc[id] = { sx, sy, key };
+      g.font = "10px system-ui, sans-serif"; g.fillStyle = C.muted; g.strokeStyle = C.grid;
+      for (let v = st.rmin; v <= st.rmax; v += 20) { const y = Math.round(sy(v)) + .5; g.beginPath(); g.moveTo(l, y); g.lineTo(W - r, y); g.stroke(); g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(v, l - 3, y); }
+      for (let ang = lo; ang <= hi; ang += tick) { g.textAlign = "center"; g.textBaseline = "top"; g.fillText(ang + "°", sx(ang), H - b + 3); }
       const ps = withR.filter(p => p[key] != null);
       if (!ps.length) { g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("No resting IMU samples", W / 2, H / 2); return; }
       g.globalAlpha = ps.length > 3000 ? .25 : .6;
-      for (const p of ps) { g.fillStyle = p.cam === "B" ? bc : fc; g.fillRect(sx(p[key]) - 1, sy(p.rr) - 1, 2.5, 2.5); }
+      for (const p of ps) { g.fillStyle = p.cam === "B" ? C.bc : C.fc; g.fillRect(sx(p[key]) - 1, sy(p.rr) - 1, 2.5, 2.5); }
       g.globalAlpha = 1;
-      const bw = (hi - lo) / 12, bm = [];                       // median per bin
-      for (let i = 0; i < 12; i++) { const a = ps.filter(p => p[key] >= lo + i * bw && p[key] < lo + (i + 1) * bw).map(p => p.rr); if (a.length >= 3) bm.push([lo + (i + .5) * bw, med(a)]); }
-      g.strokeStyle = ink; g.lineWidth = 2; g.beginPath(); bm.forEach(([a, v], i) => { const x = sx(a), y = sy(v); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.lineWidth = 1;
+      const bw = (hi - lo) / 12, bm = [];
+      for (let i = 0; i < 12; i++) { const arr = ps.filter(p => p[key] >= lo + i * bw && p[key] < lo + (i + 1) * bw).map(p => p.rr); if (arr.length >= 3) bm.push([lo + (i + .5) * bw, med(arr)]); }
+      g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); bm.forEach(([ang, v], i) => { const x = sx(ang), y = sy(v); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.lineWidth = 1;
     };
     scatter("rsPitch", "pitch", -90, 90, 45);
     scatter("rsRoll", "roll", -180, 180, 90);
-    // ---- histogram + where the losses were ----
-    { const c = $("rsHist"), { g, W, H } = size(c), l = 30, r = 6, t = 6, b = 18, nb = Math.max(1, (rmax - rmin) / 2);
-      const cnt = new Array(nb).fill(0), ls = new Array(nb).fill(0);
-      for (const p of withR) cnt[Math.min(nb - 1, Math.max(0, Math.floor((p.rr - rmin) / 2)))]++;
-      for (let k = 0; k < pts.length; k++) if (pts[k].lost) { const q = pts.slice(Math.max(0, k - 3), k + 1).find(p => p.rr); if (q) ls[Math.min(nb - 1, Math.max(0, Math.floor((q.rr - rmin) / 2)))] += pts[k].lost; }
-      const mx = cnt.reduce((a, v) => Math.max(a, v), 1), bwid = (W - l - r) / nb;
-      g.font = "10px system-ui, sans-serif"; g.fillStyle = muted;
-      for (let v = rmin; v <= rmax; v += 20) { g.textAlign = "center"; g.textBaseline = "top"; g.fillText(v, l + ((v - rmin) / 2) * bwid, H - b + 3); }
-      for (let i = 0; i < nb; i++) {
-        const h = (cnt[i] / mx) * (H - t - b); g.fillStyle = fc; g.globalAlpha = .7; g.fillRect(l + i * bwid + .5, H - b - h, Math.max(1, bwid - 1), h); g.globalAlpha = 1;
-        if (ls[i]) { g.fillStyle = bad; const hh = Math.min(H - t - b, 6 + ls[i] * 3); g.fillRect(l + i * bwid + .5, t, Math.max(2, bwid - 1), hh); }
-      }
-      g.strokeStyle = bad; g.setLineDash([4, 3]); const xw = l + ((weak - rmin) / 2) * bwid; g.beginPath(); g.moveTo(xw, t); g.lineTo(xw, H - b); g.stroke(); g.setLineDash([]);
+    const c = $("rsHist"); if (!c || c.offsetParent === null) return;
+    const { g, W, H } = size(c), l = 30, r = 6, t = 6, b = 18, nb = Math.max(1, (st.rmax - st.rmin) / 2), pts = st.pts;
+    const cnt = new Array(nb).fill(0), ls = new Array(nb).fill(0);
+    for (const p of withR) cnt[Math.min(nb - 1, Math.max(0, Math.floor((p.rr - st.rmin) / 2)))]++;
+    for (let k = 0; k < pts.length; k++) if (pts[k].lost) { const q = pts.slice(Math.max(0, k - 3), k + 1).find(p => p.rr); if (q) ls[Math.min(nb - 1, Math.max(0, Math.floor((q.rr - st.rmin) / 2)))] += pts[k].lost; }
+    const mx = cnt.reduce((m, v) => Math.max(m, v), 1), bwid = (W - l - r) / nb;
+    st.sc.rsHist = { x: v => l + ((v - st.rmin) / 2) * bwid, t, b, H };
+    g.font = "10px system-ui, sans-serif"; g.fillStyle = C.muted;
+    for (let v = st.rmin; v <= st.rmax; v += 20) { g.textAlign = "center"; g.textBaseline = "top"; g.fillText(v, l + ((v - st.rmin) / 2) * bwid, H - b + 3); }
+    for (let i = 0; i < nb; i++) {
+      const h = (cnt[i] / mx) * (H - t - b); g.fillStyle = C.fc; g.globalAlpha = .7; g.fillRect(l + i * bwid + .5, H - b - h, Math.max(1, bwid - 1), h); g.globalAlpha = 1;
+      if (ls[i]) { g.fillStyle = C.bad; const hh = Math.min(H - t - b, 6 + ls[i] * 3); g.fillRect(l + i * bwid + .5, t, Math.max(2, bwid - 1), hh); }
+    }
+    const weak = SET.radioWeak ?? -100;
+    g.strokeStyle = C.bad; g.setLineDash([4, 3]); const xw = l + ((weak - st.rmin) / 2) * bwid; g.beginPath(); g.moveTo(xw, t); g.lineTo(xw, H - b); g.stroke(); g.setLineDash([]);
+  }
+  function drawOverlay() {
+    const k = st.play ? st.cur : st.hover, p = st.pts[k], pulse = 5 + 3 * Math.abs(Math.sin(performance.now() / 180));
+    for (const id of ["rsPitch", "rsRoll"]) {
+      const ov = $(id + "Ov"); if (!ov || ov.offsetParent === null) continue;
+      const { g } = size(ov), m = st.sc && st.sc[id];
+      if (!p || !m || p[m.key] == null || p.rr == null) continue;
+      g.strokeStyle = rssiCol(p.rr); g.lineWidth = 2.5; g.beginPath(); g.arc(m.sx(p[m.key]), m.sy(p.rr), pulse, 0, Math.PI * 2); g.stroke();
+    }
+    const ov = $("rsHistOv"); if (ov && ov.offsetParent !== null) {
+      const { g, H } = size(ov), m = st.sc && st.sc.rsHist;
+      if (p && m && p.rr != null) { const x = m.x(p.rr) + 1; g.strokeStyle = rssiCol(p.rr); g.lineWidth = 3; g.beginPath(); g.moveTo(x, m.t); g.lineTo(x, H - m.b); g.stroke(); }
     }
   }
-  // hover / click on the main chart
-  const tip = document.createElement("div"); tip.className = "rs-tip"; tip.hidden = true; document.body.appendChild(tip);
-  function near(ev) {
-    const c = $("rsMain"), m = st.map; if (!m || !st.pts.length) return null;
-    const r = c.getBoundingClientRect(), x = ev.clientX - r.left;
-    let best = null, bd = 1e9;
-    for (const p of st.pts) { const d = Math.abs(m.X(p) - x); if (d < bd) { bd = d; best = p; } }
-    return bd < 12 ? best : null;
+
+  // ---------- panels above the chart: capsule, RSSI gauge, image, numbers ----------
+  let lastImg = null;
+  function drawLive() {
+    const k = st.play ? st.cur : (st.hover >= 0 ? st.hover : st.pts.length - 1), p = st.pts[k];
+    const capC = $("rsCap"); if (!capC || capC.offsetParent === null) return;
+    PEEK_IMU.paint(capC, p ? p.e : null, p ? p.pose : null, p ? (p.e ? "No resting sample yet" : "No IMU sample") : "No images yet", true);
+    // gauge
+    { const { g, W, H } = size($("rsGauge")), cx = W / 2, cy = H * .72, r = Math.min(W * .42, H * .62), lo = -120, hi = -30;
+      const ang = v => Math.PI + ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * Math.PI;
+      const zones = [[-120, -95, "#E5534B"], [-95, -85, "#D29922"], [-85, -70, "#9BC53D"], [-70, -30, "#57AB5A"]];
+      g.lineWidth = 14;
+      for (const [z0, z1, c] of zones) { g.strokeStyle = c; g.globalAlpha = .35; g.beginPath(); g.arc(cx, cy, r, ang(z0), ang(z1)); g.stroke(); }
+      g.globalAlpha = 1;
+      const v = p && p.rr != null ? p.rr : null;
+      st.gv = st.gv == null || v == null ? v : st.gv + (v - st.gv) * .35;            // needle eases to the new value
+      if (st.gv != null) {
+        g.strokeStyle = rssiCol(v); g.beginPath(); g.arc(cx, cy, r, ang(lo), ang(st.gv)); g.stroke();
+        const a = ang(st.gv); g.lineWidth = 3; g.strokeStyle = "#fff"; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4)); g.stroke();
+      }
+      g.lineWidth = 1; g.fillStyle = "#fff"; g.beginPath(); g.arc(cx, cy, 4, 0, Math.PI * 2); g.fill();
+      g.textAlign = "center"; g.textBaseline = "alphabetic"; g.font = "600 20px ui-monospace, Menlo, Consolas, monospace"; g.fillStyle = v == null ? "#888" : rssiCol(v);
+      g.fillText(v == null ? "–" : `${v} dBm`, cx, H - 8);
+      g.font = "10px system-ui"; g.fillStyle = "#8A8D96"; g.fillText("-120", cx - r, cy + 14); g.fillText("-30", cx + r, cy + 14);
+      if (st.gv != null && Math.abs(st.gv - v) > .3) st.anim = true;
+    }
+    // image + numbers
+    if (p && p.im !== lastImg) {
+      lastImg = p.im; $("rsImg").src = imgUrl(p.im);
+      $("rsImgCap").textContent = `Image #${p.im.seq} ${p.cam === "F" ? "front" : "back"}`;
+      const e = p.e;
+      $("rsInfo").textContent = [
+        `pill time  ${p.im.pillTs != null ? fmtPillTs(p.im.pillTs) : "–"}`,
+        `pill seq   ${p.ps ?? "–"}${p.lost ? `   (${p.lost} lost before)` : ""}`,
+        `RSSI       ${p.rr ?? "–"} dBm${p.tx != null ? `   TX ${p.tx} dBm` : ""}`,
+        e ? (e.valid ? `tilt       ${p.pitch.toFixed(0)}°   roll ${p.roll.toFixed(0)}°` : `moving     |acc| ${e.mag.toFixed(2)} g`) : "IMU        –",
+        `gyro       ${e && e.dps != null ? Math.round(e.dps) + " dps" : "–"}`,
+        `${k + 1} / ${st.pts.length}`].join("\n");
+    }
   }
+
+  // ---------- one redraw ----------
+  function redraw(all) {
+    if (all || st.dirty) { collect(); summary(); drawBottom(); st.dirty = false; }
+    drawMain(); drawOverlay(); drawLive();
+  }
+  function draw() { st.dirty = true; redraw(true); }
+
+  // ---------- zoom / pan ----------
+  function setView(a, b) {
+    const w = Math.min(1, Math.max(b - a, 0.0005));
+    a = Math.max(0, Math.min(1 - w, a)); st.v = [a, a + w]; redraw(false);
+  }
+  function zoomAt(f, u) { const [a, b] = st.v, w = (b - a) * f; setView(u - (u - a) * f, u - (u - a) * f + w); }
+  function uAtX(px) { const m = st.map; return m ? m.a + ((px - m.L) / m.PW) * (m.b - m.a) : 0.5; }
+  function nearest(px) {
+    const m = st.map; if (!m || !st.pts.length) return -1;
+    const u = uAtX(px); let lo = 0, hi = st.pts.length - 1;                   // points are in order of u
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (uOf(st.pts[mid]) < u) lo = mid + 1; else hi = mid; }
+    let best = lo; if (lo > 0 && Math.abs(uOf(st.pts[lo - 1]) - u) < Math.abs(uOf(st.pts[lo]) - u)) best = lo - 1;
+    return Math.abs(m.X(st.pts[best]) - px) < 14 ? best : -1;
+  }
+
+  // ---------- replay ----------
+  function tick(ts) {
+    if (!st.play) return;
+    const dt = Math.min(.2, (ts - (st.last || ts)) / 1000); st.last = ts;
+    st.pos += dt * Number($("rsSpeed").value);
+    const k = Math.min(st.pts.length - 1, Math.floor(st.pos));
+    if (k !== st.cur) {
+      st.cur = k;
+      const u = uOf(st.pts[k]), [a, b] = st.v, w = b - a;                     // keep the cursor in the window
+      if (u > b - w * .1 || u < a) st.v = [Math.max(0, Math.min(1 - w, u - w * .2)), Math.max(0, Math.min(1 - w, u - w * .2)) + w];
+    }
+    redraw(false);
+    if (k >= st.pts.length - 1) { setPlay(false); return; }
+    requestAnimationFrame(tick);
+  }
+  function setPlay(on) {
+    st.play = on; $("rsPlay").textContent = on ? "⏸ Pause" : "▶ Replay";
+    if (on) {
+      if (st.cur < 0 || st.cur >= st.pts.length - 1) { st.cur = 0; st.pos = 0; if (st.v[1] - st.v[0] > .999) st.v = [0, Math.min(1, 300 / Math.max(1, st.pts.length))]; }
+      else st.pos = st.cur;
+      st.last = 0; requestAnimationFrame(tick);
+    } else redraw(false);
+  }
+
   function wire() {
     const c = $("rsMain"); if (!c) return;
-    c.addEventListener("mousemove", ev => {
-      const p = near(ev); if (!p) { tip.hidden = true; return; }
+    const tip = document.createElement("div"); tip.className = "rs-tip"; tip.hidden = true; document.body.appendChild(tip);
+    let drag = null;
+    c.addEventListener("wheel", ev => { ev.preventDefault(); const r = c.getBoundingClientRect(); zoomAt(ev.deltaY < 0 ? .8 : 1.25, uAtX(ev.clientX - r.left)); }, { passive: false });
+    c.addEventListener("pointerdown", ev => { drag = { x: ev.clientX, v: st.v.slice(), moved: false }; c.setPointerCapture(ev.pointerId); });
+    c.addEventListener("pointermove", ev => {
+      const r = c.getBoundingClientRect();
+      if (drag) {
+        const dx = ev.clientX - drag.x; if (Math.abs(dx) > 3) { drag.moved = true; c.classList.add("drag"); tip.hidden = true; }
+        if (drag.moved && st.map) { const du = (dx / st.map.PW) * (drag.v[1] - drag.v[0]); setView(drag.v[0] - du, drag.v[1] - du); }
+        return;
+      }
+      const k = nearest(ev.clientX - r.left);
+      if (k !== st.hover) { st.hover = k; if (!st.play) redraw(false); }
+      const p = st.pts[k]; if (!p) { tip.hidden = true; return; }
       tip.textContent = `#${p.im.seq} ${p.cam === "F" ? "Front" : "Back"}${p.im.pillTs != null ? "  pill " + fmtPillTs(p.im.pillTs) : ""}\nRSSI ${p.rr ?? "–"} dBm${p.tx != null ? "  TX " + p.tx + " dBm" : ""}\n` +
         (p.pitch != null ? `tilt ${p.pitch.toFixed(0)}°  roll ${p.roll.toFixed(0)}°` : p.moving ? `moving |acc| ${p.mag.toFixed(2)} g` : "no IMU") + (p.lost ? `\n${p.lost} pill frame(s) lost before it` : "");
       tip.style.left = (ev.clientX + 14) + "px"; tip.style.top = (ev.clientY + 10) + "px"; tip.hidden = false;
     });
-    c.addEventListener("mouseleave", () => { tip.hidden = true; });
-    c.addEventListener("click", ev => { const p = near(ev); if (p) openLb(p.im); });
+    c.addEventListener("pointerup", ev => {
+      const r = c.getBoundingClientRect(), d = drag; drag = null; c.classList.remove("drag");
+      if (d && !d.moved) { const k = nearest(ev.clientX - r.left); if (k >= 0) openLb(st.pts[k].im); }
+    });
+    c.addEventListener("mouseleave", () => { tip.hidden = true; if (st.hover !== -1) { st.hover = -1; if (!st.play) redraw(false); } });
+    c.addEventListener("dblclick", () => setView(0, 1));
+    $("rsZoomIn").onclick = () => zoomAt(.5, st.play && st.pts[st.cur] ? uOf(st.pts[st.cur]) : (st.v[0] + st.v[1]) / 2);
+    $("rsZoomOut").onclick = () => zoomAt(2, (st.v[0] + st.v[1]) / 2);
+    $("rsZoomReset").onclick = () => setView(0, 1);
+    $("rsPlay").onclick = () => setPlay(!st.play);
     q("[data-rx]").forEach(b => b.onclick = () => { st.x = b.dataset.rx; q("[data-rx]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); draw(); });
-    q("[data-rr]").forEach(b => b.onclick = () => { st.range = b.dataset.rr; q("[data-rr]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); draw(); });
+    q("[data-rr]").forEach(b => b.onclick = () => { st.range = b.dataset.rr; st.v = [0, 1]; st.cur = -1; q("[data-rr]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); draw(); });
     window.addEventListener("resize", () => { st.seen = -1; });
-    setInterval(() => { const c2 = $("rsMain"); if (c2 && c2.offsetParent !== null && st.seen !== S.imgs.length) { st.seen = S.imgs.length; try { draw(); } catch (e) { log("[rssi] " + e); } } }, 1500);
+    setInterval(() => {                                    // new images / tab shown: full redraw (not during replay)
+      const c2 = $("rsMain"); if (!c2 || c2.offsetParent === null || st.play) return;
+      if (st.seen !== S.imgs.length) { st.seen = S.imgs.length; try { draw(); } catch (e) { log("[rssi] " + e); } }
+    }, 1500);
+    (function pulse() {                                    // keeps the ring and the gauge needle moving while hovering
+      requestAnimationFrame(pulse);
+      if (st.play) return;
+      const c2 = $("rsMain"); if (!c2 || c2.offsetParent === null) return;
+      if (st.hover >= 0 || st.anim) { st.anim = false; try { drawOverlay(); drawLive(); drawMain(); } catch { /* next frame */ } }
+    })();
   }
   wire();
   return { draw };
