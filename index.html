@@ -202,6 +202,17 @@ button:disabled { opacity: .45; cursor: default; }
 .pv-ctl button.rec { color: var(--bad); }
 .pv-info { font-size: .78rem; color: var(--muted); margin-top: 6px; min-height: 1.2em; }
 .o-play h2, .o-play h2:not(#_) { flex-wrap: wrap; row-gap: 6px; }
+.o-rssi h2:not(#_) { flex-wrap: wrap; row-gap: 6px; } .o-rssi h2 .filters + .filters { margin-left: 6px; }
+#rsMain { display: block; width: 100%; height: 340px; cursor: crosshair; }
+.rs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+@media (max-width: 900px) { .rs-grid { grid-template-columns: 1fr; } }
+.rs-grid figure { margin: 0; } .rs-grid figcaption { font-size: .78rem; margin-bottom: 4px; } .rs-grid figcaption small { color: var(--muted); }
+.rs-grid canvas { display: block; width: 100%; height: 190px; }
+.rs-sum { font-size: .78rem; color: var(--muted); margin: 2px 0 8px; line-height: 1.6; }
+.rs-sum b { color: var(--ink); font-weight: 600; }
+.rs-tip { position: fixed; z-index: 50; pointer-events: none; background: rgba(10,12,16,.92); color: #fff; font: 12px ui-monospace, Menlo, Consolas, monospace; padding: 6px 8px; border-radius: 6px; white-space: pre; }
+.gal-exp:not(#_) { justify-content: flex-end; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.gal-exp label { display: inline-flex; gap: 6px; align-items: center; font-size: .8rem; color: var(--muted); }
 .o-play h2 .filters, .o-play h2 .filters:not(#_) { flex-wrap: wrap; max-width: 100%; overflow: visible; }
 .o-play .filters [data-pi][aria-pressed="true"]:not(#_), .o-play .filters [data-pi][aria-pressed="true"]:hover:not(:disabled):not(#_) { background: var(--sel); color: var(--sel-ink); }
 .o-play h2 .pv-imu-tg:not(#_), .card h2 .isp-tg:not(#_) { margin-left: 6px; }
@@ -1577,7 +1588,7 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
 
   <div class="main">
     <nav class="crtabs" id="crTabs" role="tablist" aria-label="Panels">
-      <button role="tab" data-tab="trends">Trends</button><button role="tab" data-tab="imu">IMU</button><button role="tab" data-tab="loss">Loss</button><button role="tab" data-tab="report">Report</button>
+      <button role="tab" data-tab="trends">Trends</button><button role="tab" data-tab="imu">IMU</button><button role="tab" data-tab="loss">Loss</button><button role="tab" data-tab="rssi">RSSI</button><button role="tab" data-tab="report">Report</button>
       <button role="tab" data-tab="play">Playback</button><button role="tab" data-tab="gallery">Gallery</button><button role="tab" data-tab="events">Events</button>
       <button role="tab" data-tab="control">Control</button><button role="tab" data-tab="setup">Setup</button>
     </nav>
@@ -1597,6 +1608,7 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
           <label>Speed <select id="pvFps"><option>2</option><option>5</option><option selected>10</option><option>25</option><option>50</option></select> fps</label>
           <label>Range <select id="pvRange"><option value="all">Whole session</option><option value="chart">Chart range</option></select></label>
           <span class="grow"></span>
+          <label>Video <select id="pvRecIsp" title="ISP for the exported video"><option value="shown">as shown</option><option value="isp">with ISP</option><option value="raw">without ISP</option></select></label>
           <button id="pvRec" class="rec">● Export video</button>
         </div>
         <div class="pv-info mono" id="pvInfo"></div>
@@ -1621,6 +1633,11 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
           <button id="gNewer">‹ Newer</button><span class="info" id="gInfo"></span><button id="gOlder">Older ›</button>
           <input id="gSeq" type="number" min="0" placeholder="Go to seq" inputmode="numeric" aria-label="Go to sequence number">
         </div>
+        <div class="pager gal-exp">
+          <label>Export <select id="gExpWhat" aria-label="Images to export"><option value="raw">without ISP</option><option value="isp">with ISP</option><option value="both">both</option></select></label>
+          <label><select id="gExpScope" aria-label="Which images"><option value="page">this page</option><option value="all">all (current filter)</option></select></label>
+          <button id="gExp">⬇ ZIP</button><span class="info" id="gExpInfo"></span>
+        </div>
       </section>
 
       <section class="card o-events">
@@ -1634,6 +1651,21 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
     </div>
 
     <div class="col">
+      <section class="card o-rssi" id="rssiCard">
+        <h2>Radio link vs capsule <span class="act filters" role="group" aria-label="RSSI x axis">
+          <button data-rx="time" aria-pressed="true">Time</button><button data-rx="idx">Image order</button></span>
+          <span class="act filters" role="group" aria-label="RSSI range"><button data-rr="all" aria-pressed="true">All</button><button data-rr="1800">30 min</button><button data-rr="300">5 min</button></span></h2>
+        <div class="rs-sum mono" id="rsSum">No images yet</div>
+        <canvas id="rsMain" aria-label="Radio RSSI, losses and capsule tilt over time"></canvas>
+        <div class="rs-grid">
+          <figure><figcaption>RSSI vs long-axis angle <small>(resting samples)</small></figcaption><canvas id="rsPitch"></canvas></figure>
+          <figure><figcaption>RSSI vs roll <small>(resting samples)</small></figcaption><canvas id="rsRoll"></canvas></figure>
+          <figure><figcaption>RSSI distribution <small>(bars) and losses (red)</small></figcaption><canvas id="rsHist"></canvas></figure>
+        </div>
+        <p class="rm-note">Top: radio RSSI of every image (<span style="color:var(--blue)">● front</span> <span style="color:var(--violet)">● back</span>), the running median (line), lost pill frames (red ticks), TX power changes (dashed) and moving periods (shaded).
+          Middle: capsule long-axis angle to the horizon (resting samples) and |acc| when moving. Bottom: which capsule orientation gives the better link. Click a point to open the image.</p>
+      </section>
+
       <section class="card o-loss" id="lossCard">
         <h2>Loss analysis <span class="act muted" id="laScope"></span></h2>
         <div class="la-total"><b id="laMissing">–</b><span id="laMissingSub">No data yet</span></div>
@@ -1757,8 +1789,10 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
           <select id="setRepair"><option value="on">On</option><option value="off">Off</option></select>
           <label for="setFraming">Live framing<small>Stream: cut frames from the image data itself (recommended). INFO: use the separate header notification, as v10 did.</small></label>
           <select id="setFraming"><option value="stream">Stream</option><option value="info">INFO (legacy)</option></select>
-          <label for="setOffInt">Offline time per frame (s)<small>Frames carry no timestamp; offline times are estimated as seq × this value.</small></label>
+          <label for="setOffInt">Offline time per frame (s)<small>Only for old files without a capsule timestamp: times are then seq × this value.</small></label>
           <input id="setOffInt" type="number" step="0.1" min="0.1" placeholder="2" inputmode="decimal">
+          <label for="setOffStart">Offline test start<small>Optional: when the recording started. Empty = the last image is placed at the file time.</small></label>
+          <input id="setOffStart" type="datetime-local" step="1">
           <label for="setStale">Stale-link warning<small>Warn when no frame arrives for this many seconds while connected.</small></label>
           <input id="setStale" type="number" step="1" min="0" placeholder="off" inputmode="numeric">
         </div>
@@ -1817,7 +1851,54 @@ const RES_CODE_DIM = ["640×480", "320×240", "160×120"];
 const RES_CODE_UI = { 0: 2, 1: 1, 2: 0 };   // pill code -> ctlRes option value (UI: QQVGA 0, QVGA 1, VGA 2)
 var RES_CTRL = false;   // resolution control in the Control tab: option kept, switched off for now (true = enable)
 var CAP_PEND = { led: null, res: null, txp: null, t: 0 };   // last value sent from here and not yet reported by the capsule
-function pillSeqOf(f) { return (((f[14] >> 1) & 0x7F) << 16) | (f[20] << 8) | f[21]; }   // 23 bits: byte 14 bits 1..7 + bytes 20..21
+//function pillSeqOf(f) { return (((f[14] >> 1) & 0x7F) << 16) | (f[20] << 8) | f[21]; }   // 23 bits: byte 14 bits 1..7 + bytes 20..21
+const PILL_SEQ_23 = false;              // the capsule sends a 16-bit pill seq (bytes 20..21). true only after the firmware fills byte 14 bits 1..7
+const PSM = PILL_SEQ_23 ? 0x7FFFFF : 0xFFFF, PSH = PILL_SEQ_23 ? 0x400000 : 0x8000;   // seq mask, "went back" threshold
+function pillSeqOf(f) { return PILL_SEQ_23 ? ((((f[14] >> 1) & 0x7F) << 16) | (f[20] << 8) | f[21]) : ((f[20] << 8) | f[21]); }
+/* Pill seq tracker. The radio link has no CRC, so a header byte can arrive with a flipped bit: one frame then shows a pill seq
+   far away (night test: 7604 -> 23989 -> 7606). A jump is therefore only judged one frame later:
+   next frame = old + 2  -> the odd frame was a corrupted header (counted in S.hdrBad), nothing was lost;
+   otherwise             -> the jump was real: frames lost (gap) or the capsule restarted (seq back). */
+function pillCommit(pp, ps, live, t) {
+  const d = (ps - pp) & PSM;
+  if (d > 1 && d < PSH) {
+    S.pillGap = (S.pillGap || 0) + d - 1;
+    if (d - 1 <= 5000) for (let k = 1; k < d; k++) S.pillPend.add((pp + k) & PSM);   // may still come from the DR SD card (resync)
+    if (live) note("warn", `${d - 1} frame(s) missing between pill seq ${pp} and ${ps} (radio loss, or waiting on the DR SD card for resync)`, t);
+  } else if (d >= PSH) {
+    if (S.pillPend.delete(ps)) { S.pillGap = Math.max(0, (S.pillGap || 0) - 1); return; }   // a missing frame arrived late: pointer stays
+    if (live) note("info", `Pill seq went back ${pp} → ${ps} (capsule restart)`, t);
+    S.pillRestarts = (S.pillRestarts || 0) + 1;
+  }
+  S.lastPillSeq = ps;
+}
+function pillTrack(ps, rec, live, t) {
+  if (S.pillPend.size > 20000) S.pillPend.clear();
+  const pp = S.lastPillSeq;
+  if (rec.backlog) {                                    // resync image: fills a gap, or continues (pill dead case)
+    if (pp == null) { S.lastPillSeq = ps; return; }
+    const d = (ps - pp) & PSM;
+    if (d >= PSH) { if (S.pillPend.delete(ps)) S.pillGap = Math.max(0, (S.pillGap || 0) - 1); return; }
+    if (d === 0) return;
+    S.pillSus = null; pillCommit(pp, ps, live, t); return;
+  }
+  if (pp == null) { S.lastPillSeq = ps; return; }
+  const sus = S.pillSus;
+  if (sus) {
+    S.pillSus = null;
+    if (((ps - pp) & PSM) === 2) {                      // the odd one had a corrupted pill seq
+      S.hdrBad = (S.hdrBad || 0) + 1; S.lastPillSeq = ps;
+      if (sus.live) note("info", `Radio bit error: one frame carried pill seq ${sus.ps} between ${pp} and ${ps}; not a loss`, sus.t);
+      return;
+    }
+    pillCommit(pp, sus.ps, sus.live, sus.t);            // the jump was real
+    return pillTrack(ps, rec, live, t);                 // and this frame against the new pointer
+  }
+  const d = (ps - pp) & PSM;
+  if (d === 1) { S.lastPillSeq = ps; return; }
+  if (d === 0) return;                                  // same frame twice
+  S.pillSus = { ps, live, t };                          // decide with the next frame
+}
 function imgInsert(img) {               // S.imgs stays sorted by img.ord; returns true when it went somewhere before the end
   const a = S.imgs;
   if (!a.length || a[a.length - 1].ord <= img.ord) { a.push(img); return false; }
@@ -1878,6 +1959,9 @@ function parseSystemData(f) {          // same byte map as the capsule firmware 
     setVer: v2 ? f[26] : null,                     // v2: settings version the capsule applied
     ledPct: v2 ? f[5] : null,                      // v2: Himax LED brightness in % as the Himax reports it
     resCode: v2 ? f[6] : null,                     // v2: Himax resolution 0 VGA, 1 QVGA, 2 QQVGA
+    // radio bit errors reach the page (no packet CRC): values that cannot be real are flagged and left out of charts, alerts and the capsule card
+    battOk: (() => { const v = ((f[8] << 8) | f[9]) / 100; return v >= 0.5 && v <= 5; })(),
+    capOk: !v2 || (f[5] <= 100 && f[6] <= 2 && (f[23] > 127 ? f[23] - 256 : f[23]) >= -17 && (f[23] > 127 ? f[23] - 256 : f[23]) <= 22),
   };
 }
 
@@ -2479,7 +2563,8 @@ function freshState() {
     frameT: [], frameBytes: [], lastTs: null, lastSeq: null, lastCrc: null, maxChunk: 0,
     lastSeqBy: {}, imgs: [], notes: [], repaired: 0, broken: 0, seqFirst: null, fb: 0, log: [],
     lossDet: [], gapDet: [], orphan: [], overrun: [], link: [], fw: null, pend: new Map(), late: 0, recovered: 0,
-    seenKeys: new Set(), dupDrop: 0, resynced: 0, pillPend: new Set() };   // resync: duplicate check, backlog count, pill seqs still expected
+    seenKeys: new Set(), dupDrop: 0, resynced: 0, pillPend: new Set(),
+    pillSus: null, hdrBad: 0, hdrBadVal: 0, pillRestarts: 0 };   // v32: header bit errors (pill seq / values) and capsule restarts   // resync: duplicate check, backlog count, pill seqs still expected
 }
 let S = freshState();
 const R = { connectedSince: null, connectedMs: 0, reconnects: 0, wasUnexpected: false, battAlarm: false, drWarn: false, drLow: false, slipNoted: false };
@@ -2564,6 +2649,7 @@ const OFF = { active: false, names: "", frames: [], events: [], inputs: null, is
 function nowT() { return OFF.active ? (S.lastTs ?? Date.now()) : Date.now(); }
 function put(store, rec) {
   if (OFF.active) return;
+  if (window.__tabs?.viewer() && (store === "frames" || store === "events")) { mem[store].push(rec); return; }   // viewer tab: the BLE tab already saves it
   mem[store].push(rec);
   if (!db) return;
   try { db.transaction(store, "readwrite").objectStore(store).add(rec); }
@@ -2664,9 +2750,16 @@ function ingestFrame(rec, live) {
     const key = SET.seq === "cam" ? label : "all";
     if (S.lastSeqBy[key] === seq) S.lastSeqBy[key] = rec.seqEnd;
   }
-  if (sysd && sysd.v2 && label !== "?" && !rec.backlog)  // v2: what the capsule really uses (shown in "Capsule camera", drives the controls); not from old images
-    S.cap = { t, led: sysd.ledPct, res: sysd.resCode, txp: sysd.txPowerDbm, ver: sysd.setVer, run: sysd.pillTsMs };
-  if (sysd && sysd.v2 && label !== "?") {               // v2: pill seq counts every frame the capsule built; the DR seq (24..25) only counts what arrived
+  //if (sysd && sysd.v2 && label !== "?" && !rec.backlog)  // v2: what the capsule really uses (shown in "Capsule camera", drives the controls); not from old images
+  //  S.cap = { t, led: sysd.ledPct, res: sysd.resCode, txp: sysd.txPowerDbm, ver: sysd.setVer, run: sysd.pillTsMs };
+  if (sysd && sysd.v2 && label !== "?" && !rec.backlog && sysd.capOk) {   // capsule card: not from old images, not from corrupted headers
+    const c0 = S.cap, run = sysd.pillTsMs;
+    // run time: a jump far ahead of the wall clock is a bit error (e.g. +2^24 ms); keep the old value for that one frame
+    const runOk = !c0 || run < c0.run || run <= c0.run + Math.max(0, t - c0.t) + 120000;
+    S.cap = { t, led: sysd.ledPct, res: sysd.resCode, txp: sysd.txPowerDbm, ver: sysd.setVer, run: runOk ? run : c0.run + Math.max(0, t - c0.t) };
+  } else if (sysd && sysd.v2 && !sysd.capOk) S.hdrBadVal = (S.hdrBadVal || 0) + 1;
+  if (sysd && sysd.v2 && label !== "?") pillTrack(sysd.pillSeq, rec, live, t);   // v32: one-frame look-ahead (bit errors are not losses)
+  if (false) {                                          // v31 tracker, kept for reference (replaced by pillTrack)
     const ps = sysd.pillSeq, pp = S.lastPillSeq;
     let back = false;
     if (pp != null) {
@@ -2690,7 +2783,9 @@ function ingestFrame(rec, live) {
   if (label === "F") { S.f++; S.countF.push([t, S.f]); }
   else if (label === "B") { S.b++; S.countB.push([t, S.b]); }
   else { S.bad++; if (live) note("bad", `Unknown camera id 0x${camId.toString(16)} (seq ${seq})`, t); }
-  if (sysd && label !== "?") { S.batt.push([t, sysd.voltageV]); if (live) checkBattery(sysd.voltageV, t); }
+  //if (sysd && label !== "?") { S.batt.push([t, sysd.voltageV]); if (live) checkBattery(sysd.voltageV, t); }
+  if (sysd && label !== "?" && sysd.battOk) { S.batt.push([t, sysd.voltageV]); if (live) checkBattery(sysd.voltageV, t); }
+  else if (sysd && label !== "?") S.hdrBadVal = (S.hdrBadVal || 0) + 1;            // e.g. 330 V: corrupted battery bytes
   const dr = rec.dr || null;
   if (dr && dr.rx_batt >= 2000 && dr.rx_batt <= 5000) { const lv = S.drb.length ? S.drb[S.drb.length - 1][1] : null; if (lv !== dr.rx_batt / 1000) S.drb.push([t, dr.rx_batt / 1000]); }
   const rr = label !== "?" && sysd ? (sysd.radioRssi ?? (dr && dr.rssi < 0 ? dr.rssi : null)) : null;          // v12: capsule -> recorder radio RSSI
@@ -2709,7 +2804,7 @@ function ingestFrame(rec, live) {
     if (live) note("bad", `JPEG header invalid and not repairable (seq ${seq}, ${label})`, t);
   }
   if (jpeg && label !== "?") {
-    const img = { ts: t, seq, label, jpeg, frame, crc, v: sysd ? sysd.voltageV : null, rr, bytes: frame.length, url: null, jstatus: status, jfix: fix, dr,
+    const img = { ts: t, seq, label, jpeg, frame, crc, v: sysd && sysd.battOk ? sysd.voltageV : null, rr, bytes: frame.length, url: null, jstatus: status, jfix: fix, dr,
       backlog: !!rec.backlog, pillTs: sysd && sysd.v2 ? sysd.pillTsMs : null, pillSeq: sysd && sysd.v2 ? sysd.pillSeq : null };
     // order = DR seq (bytes 24..25). A live seq that jumps back far = DR restart or wrap: a new run, sorted after the old one.
     if (!rec.backlog && seq != null) { if (S.lastLiveDr != null && seq + 50 < S.lastLiveDr) S.drRun = (S.drRun || 0) + 1; S.lastLiveDr = seq; }
@@ -2760,7 +2855,7 @@ function checkBattery(v, t) {
   else if (v > th + 0.05) R.battAlarm = false;
 }
 
-function onLiveFrame(frame, kind) {
+function onLiveFrame(frame, kind, ts, fromTab) {        // ts / fromTab: frame relayed by the tab that holds the BLE link
   let seqEnd = null;
   if (frame.length > 27 && frame[2] === 0x03) {          // part of a split (VGA) frame: wait for all parts
     const j = livePartJoin(frame);
@@ -2771,7 +2866,9 @@ function onLiveFrame(frame, kind) {
   if (key && S.seenKeys.has(key)) {                     // resync sent an image we already have: drop the copy
     S.dupDrop++; log(`[frame] duplicate dropped (${kind === 2 ? "resync" : "live"}) key=${key}`); return;
   }
-  const rec = { ts: Date.now(), frame };
+  //const rec = { ts: Date.now(), frame };
+  const rec = { ts: ts || Date.now(), frame };
+  if (!fromTab) window.__tabs?.frame(frame, kind, rec.ts);   // v32: the other tabs of this page show the same live data
   if (kind === 2) rec.backlog = true;                   // resent from the DR SD card: history only, not the live view
   if (seqEnd != null) rec.seqEnd = seqEnd;
   if (frame.length >= 26) rec.seq = (frame[24] << 8) | frame[25];
@@ -3321,6 +3418,36 @@ function renderGallery(keepScroll) {
 }
 let galTimer = null;
 function gallerySoon() { clearTimeout(galTimer); galTimer = setTimeout(() => renderGallery(true), 300); }   // resync burst: one redraw
+async function galleryExport() {                         // v32: gallery images as JPG files in a ZIP, original and / or ISP
+  const what = $("gExpWhat").value, scope = $("gExpScope").value, list = filteredImgs();
+  if (!list.length) { toast("No images in the gallery"); return; }
+  let sel = list;
+  if (scope === "page") { const end = list.length - G.page * GALLERY_PAGE; sel = list.slice(Math.max(0, end - GALLERY_PAGE), end); }
+  if (sel.length > 3000 && what !== "raw" && !confirm(`${sel.length.toLocaleString()} images with the ISP take a while (about ${Math.ceil(sel.length / 150)} s) and a big ZIP. Continue?`)) return;
+  const btn = $("gExp"), info = $("gExpInfo"); btn.disabled = true;
+  const files = [], used = new Set(), q = Math.min(1, Math.max(0.5, ISP.q / 100));
+  try {
+    for (let k = 0; k < sel.length; k++) {
+      const im = sel[k];
+      let stem = `${im.seq ?? "x"}_${im.label}${im.pillTs != null ? "_" + fmtPillShort(im.pillTs).replace(/[:.]/g, "-") : ""}`;
+      while (used.has(stem)) stem += "_";
+      used.add(stem);
+      if (what !== "isp") files.push({ name: `peek1_gallery/raw/${stem}.jpg`, data: im.jpeg });
+      if (what !== "raw") {
+        const bm = await createImageBitmap(new Blob([im.jpeg], { type: "image/jpeg" }));
+        let c = ispRender(bm); bm.close(); if (im.rotation) c = rotateCanvas(c, im.rotation);
+        const b = await new Promise(res => c.toBlob(res, "image/jpeg", q));
+        files.push({ name: `peek1_gallery/${SET.ispSel}/${stem}.jpg`, data: new Uint8Array(await b.arrayBuffer()) });
+      }
+      if (k % 50 === 0) { info.textContent = `${k + 1} / ${sel.length}`; await new Promise(r => setTimeout(r, 0)); }
+    }
+    info.textContent = "packing…"; await new Promise(r => setTimeout(r, 0));
+    const a = sel[0], z = sel[sel.length - 1];
+    download(makeZip(files), `peek1_gallery_${gFilter}_seq${a.seq}-${z.seq}_${what === "raw" ? "raw" : what === "isp" ? SET.ispSel : "raw+" + SET.ispSel}.zip`);
+    toast(`${sel.length.toLocaleString()} image(s) exported`);
+  } catch (e) { toast("Export failed: " + e.message); }
+  finally { btn.disabled = false; info.textContent = ""; }
+}
 function galleryAdd(img) {
   const matches = gFilter === "all" || gFilter === img.label || (gFilter === "broken" && img.jstatus === "broken");
   if (!matches) return;
@@ -4102,7 +4229,7 @@ function pvImuUpdate() {
   }
   if (cur.pillTs != null && prevSame && prevSame.pillTs != null && cur.pillTs >= prevSame.pillTs) rows.push(["Δ same camera", `${cur.pillTs - prevSame.pillTs} ms`]);
   rows.push(["Pill seq", cur.pillSeq ?? "–"]);
-  if (cur.pillSeq != null && prev && prev.pillSeq != null) { const d = (cur.pillSeq - prev.pillSeq) & 0x7FFFFF; if (d > 1 && d < 0x400000) rows.push(["Missing before", `${d - 1} frame(s)`, "bad"]); }
+  if (cur.pillSeq != null && prev && prev.pillSeq != null) { const d = (cur.pillSeq - prev.pillSeq) & PSM; if (d > 1 && d < PSH) rows.push(["Missing before", `${d - 1} frame(s)`, "bad"]); }
   rows.push(["DR seq", cur.seq ?? "–"]);
   rows.push(["Arrived", new Date(cur.ts).toLocaleTimeString([], { hour12: false }) + (cur.backlog ? " (resync)" : ""), cur.backlog ? "warn" : ""]);
   if (e) {
@@ -4200,13 +4327,17 @@ function pvRecStart() {
   const fps = Number($("pvFps").value), secs = P.list.length / fps;
   if (secs > 120 && !confirm(`The video is recorded in real time: about ${fmtAge(secs * 1000)} for ${P.list.length.toLocaleString()} images at ${fps} fps.\nKeep this tab visible until it finishes. Continue?`)) return;
   const chunks = [], first = P.list[0], last = P.list[P.list.length - 1];
+  const vIsp = $("pvRecIsp").value, ispPrev = SET.pvIsp;            // v32: the video can use a different ISP choice than the screen
+  if (vIsp !== "shown") { SET.pvIsp = vIsp === "isp"; for (const v of P.cache.values()) if (v && v.close) v.close(); P.cache.clear(); }
+  const tag = SET.pvIsp ? `_${SET.ispSel}` : "_raw";
   cv.height = PANEL_H;                                   // the video keeps the original 480 px height (no label strip)
   const stream = cv.captureStream(0), track = stream.getVideoTracks()[0];
   const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5_000_000 });
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   rec.onstop = () => {
     const ext = mime.includes("mp4") ? "mp4" : "webm";
-    download(new Blob(chunks, { type: mime.split(";")[0] }), `peek1_${P.mode === "FB" ? "F+B" : P.mode}_seq${first.seq}-${last.seq}.${ext}`);
+    download(new Blob(chunks, { type: mime.split(";")[0] }), `peek1_${P.mode === "FB" ? "F+B" : P.mode}_seq${first.seq}-${last.seq}${tag}.${ext}`);
+    if (vIsp !== "shown") { SET.pvIsp = ispPrev; for (const v of P.cache.values()) if (v && v.close) v.close(); P.cache.clear(); }   // back to the screen choice
     P.rec = null; P.track = null; track.stop(); $("pvRec").textContent = "● Export video"; toast(`Video saved (${ext.toUpperCase()})`); pvBuild("keep");
   };
   P.rec = rec; P.track = track; $("pvRec").textContent = "■ Stop and save";
@@ -4298,6 +4429,7 @@ function onBattValue(d, how) {
   if (BATT.ready && !wasReady && how === "notify") toast("Pill ready");
   if (BATT.mv > 0) onLiveEvent({ ts: BATT.ts, type: "drbatt", mv: BATT.mv, ready: BATT.ready ? 1 : 0 });   // stored in the session: chart + report
   battShow();
+  if (how !== "tab") window.__tabs?.batt(d);            // v32: other tabs show the DR battery too
 }
 function onBattEvt(e) { onBattValue(toBytes(e.target.value), "notify"); }
 function onTxEvt(e) { const d = toBytes(e.target.value); if (d.length > S.maxChunk) S.maxChunk = d.length; assembler.onChunk(d); }
@@ -4435,7 +4567,8 @@ async function exportZip() {
   const summary = [
     "PEEK1 Monitor session summary", `Exported: ${new Date().toISOString()}`,
     `Session start: ${S.start ? new Date(S.start).toISOString() : "-"}`, `Session length: ${S.start ? fmtAge(nowT() - S.start) : "-"}`,
-    `Source: ${OFF.active ? "offline file " + OFF.names + " (times estimated from seq × " + SET.offInt + " s)" : "live BLE"}`, "",
+    `Source: ${OFF.active ? "offline file " + OFF.names + " (" + (OFF.timeNote || "") + ")" : "live BLE"}`, "",
+    `Header bit errors: ${S.hdrBad || 0} pill seq, ${S.hdrBadVal || 0} impossible values (battery / LED / resolution / TX power); capsule restarts ${S.pillRestarts || 0}`,
     `Frames received: ${S.total} (front ${S.f}, back ${S.b}, bad ${S.bad})`,
     `JPEG header bit-slip: ${SET.repair ? `${S.repaired} repaired (${S.refFixed || 0} also needed reference header), ${S.broken} unrepairable` : `auto-repair off, ${S.broken} invalid`} (raw .hex files are unmodified)`,
     `Incomplete frames (BLE loss): ${S.lost}`, `Delivery: ${att ? ((S.total / att) * 100).toFixed(2) + "%" : "-"}`,
@@ -4578,12 +4711,36 @@ function hexTextToBytes(txt) {
 async function readInputs(files) {
   const list = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const inputs = [];
-  for (const f of list) {
+  for (const [ix, f] of list.entries()) {
+    if (list.length > 3 && (ix % 3 === 0 || ix === list.length - 1)) { toast(`Reading ${ix + 1} / ${list.length}: ${f.name}`); await new Promise(r => setTimeout(r, 0)); }
     const isHex = /\.(hex|txt)$/i.test(f.name);
     const bytes = isHex ? hexTextToBytes(await f.text()) : new Uint8Array(await f.arrayBuffer());
     inputs.push({ name: f.name, isHex, bytes, mtime: f.lastModified || Date.now() });
   }
   return inputs;
+}
+/* v32 offline time axis from the capsule timestamp (ms since its boot):
+   - a single timestamp that does not fit between its neighbours is a radio bit error: it is replaced by the neighbours' middle
+   - a timestamp that goes back = capsule restart: a new segment starts right after the previous one (1 s later)
+   Returns rel[] (ms from the first frame) or ok = false when frames carry no timestamp (old firmware). */
+function offTimeline(pts, seqs) {
+  const n = pts.length, p = pts.slice();
+  // a bit error changes one frame only: the neighbours' seqs are 2 apart. At a restart they are not (seq starts at 1 again).
+  const seqFits = k => !seqs || seqs[k - 1] == null || seqs[k + 1] == null || ((seqs[k + 1] - seqs[k - 1]) & PSM) === 2;
+  if (!n || p.some(x => x == null)) return { ok: false };
+  let fixed = 0, restarts = 0;
+  for (let k = 1; k < n - 1; k++) {
+    const a = p[k - 1], b = p[k], c = p[k + 1];
+    if (a <= c && c - a < 600000 && (b < a || b > c) && seqFits(k)) { p[k] = Math.round((a + c) / 2); fixed++; }
+  }
+  if (n >= 2 && p[n - 1] > p[n - 2] + 3600000) { p[n - 1] = p[n - 2] + 1000; fixed++; }   // last frame jumped far ahead
+  const rel = new Array(n); rel[0] = 0;
+  for (let k = 1; k < n; k++) {
+    const d = p[k] - p[k - 1];
+    if (d >= 0) rel[k] = rel[k - 1] + d;
+    else { rel[k] = rel[k - 1] + 1000; restarts++; }
+  }
+  return { ok: true, rel, fixed, restarts, span: rel[n - 1] };
 }
 function buildOffline(inputs) {
   let all = [], issues = [];
@@ -4613,13 +4770,24 @@ function buildOffline(inputs) {
   }
   const step = Math.max(0.1, Number(SET.offInt) || 2) * 1000, end = Math.max(...inputs.map(x => x.mtime));
   const base = end - k * step;
-  const pts = all.map(fr => pillTsOf(fr.bytes));                 // v2: capsule timestamp (ms since its boot)
-  const useTs = all.length > 0 && pts.every((x, n) => x != null && (n === 0 || x >= pts[n - 1]));
-  const lastTs = useTs ? pts[pts.length - 1] : 0;
-  OFF.frames = all.map((fr, n) => ({ ts: useTs ? end - (lastTs - pts[n]) : base + ks[n] * step, seq: seqOf(fr.bytes), frame: fr.bytes, dr: fr.dr || null, ...(fr.seqEnd != null ? { seqEnd: fr.seqEnd } : {}) }));
+  //const pts = all.map(fr => pillTsOf(fr.bytes));                 // v2: capsule timestamp (ms since its boot)
+  //const useTs = all.length > 0 && pts.every((x, n) => x != null && (n === 0 || x >= pts[n - 1]));
+  const tl = offTimeline(all.map(fr => pillTsOf(fr.bytes)), all.map(fr => fr.bytes.length > 22 && fr.bytes[2] === 0x02 ? pillSeqOf(fr.bytes) : null));   // v32: segments + bit-error repair
+  const useTs = tl.ok;
+  let t0b = useTs ? end - tl.span : base;                          // last image at the newest file time ...
+  const st0 = SET.offStart ? Date.parse(SET.offStart) : NaN;       // ... or the test start time given in Settings
+  if (Number.isFinite(st0)) t0b = st0;
+  OFF.frames = all.map((fr, n) => ({ ts: useTs ? t0b + tl.rel[n] : t0b + ks[n] * step, seq: seqOf(fr.bytes), frame: fr.bytes, dr: fr.dr || null, ...(fr.seqEnd != null ? { seqEnd: fr.seqEnd } : {}) }));
   const t0 = OFF.frames.length ? OFF.frames[0].ts : end;
+  OFF.timeNote = useTs ? `times from the capsule timestamp${tl.restarts ? `, ${tl.restarts} capsule restart${tl.restarts === 1 ? "" : "s"}` : ""}${tl.fixed ? `, ${tl.fixed} corrupted timestamp${tl.fixed === 1 ? "" : "s"} repaired` : ""}, run ${fmtAge(tl.span)}${Number.isFinite(st0) ? ", start time from Settings" : ", clock anchored to the file time"}`
+    : `times estimated (seq × ${step / 1000} s): these frames carry no capsule timestamp`;
   OFF.events = [{ ts: t0, type: "note", level: "info",
-    text: `Opened ${inputs.map(x => x.name).join(", ")}: ${all.length.toLocaleString()} frames, ${issues.length} issue${issues.length === 1 ? "" : "s"}; ${useTs ? "times from the capsule timestamp (spacing exact, clock anchored to the file time)" : `times estimated (seq × ${step / 1000} s)`}` }];
+    text: `Opened ${inputs.map(x => x.name).join(", ")}: ${all.length.toLocaleString()} frames, ${issues.length} issue${issues.length === 1 ? "" : "s"}; ${OFF.timeNote}` }];
+  if (OFF.frames.length) {                                        // where the capsule stopped
+    const lf = OFF.frames[OFF.frames.length - 1], sd = parseSystemData(lf.frame);
+    if (sd && sd.v2) OFF.events.push({ ts: lf.ts, type: "note", level: sd.battOk && sd.voltageV < (SET.batt || 0) ? "warn" : "info",
+      text: `Last image: pill seq ${sd.pillSeq}, pill time ${fmtPillTs(sd.pillTsMs)}${sd.battOk ? `, pill battery ${sd.voltageV.toFixed(2)} V` : ""}` });
+  }
   for (const x of issues) {
     let near = t0; for (let n = 0; n < all.length && all[n].src === x.src && all[n].off < x.off; n++) near = OFF.frames[n].ts;
     OFF.events.push({ ts: near, type: "note", level: x.kind === "trunc" ? "bad" : x.kind === "info" ? "info" : "warn", text: x.text });
@@ -4651,7 +4819,9 @@ async function setSource(src, loaded = false) {
     SET.win = "all"; q("[data-win]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.win === "all")));
     VIEW.zoom = null; updateZoomBar();
     setPill("offline", `Offline · ${OFF.names}`);
-    setBanner("offline", "info", `Offline file: ${OFF.names} · ${OFF.frames.length.toLocaleString()} frames${OFF.issues ? ` · ${OFF.issues} parse issue(s), see Events` : ""} · times are estimated (seq × ${SET.offInt} s), frames carry no timestamp.`);
+    //setBanner("offline", "info", `Offline file: ${OFF.names} · ${OFF.frames.length.toLocaleString()} frames${OFF.issues ? ` · ${OFF.issues} parse issue(s), see Events` : ""} · times are estimated (seq × ${SET.offInt} s), frames carry no timestamp.`);
+    const nIn = OFF.inputs ? OFF.inputs.length : 0, nm = nIn > 3 ? `${nIn} files (${OFF.inputs[0].name} … ${OFF.inputs[nIn - 1].name})` : OFF.names;
+    setBanner("offline", "info", `Offline: ${nm} · ${OFF.frames.length.toLocaleString()} frames · ${OFF.timeNote || ""}${OFF.issues ? ` · ${OFF.issues} file notes in Events` : ""}.`);
     setBanner("support"); setBanner("stale");
     await restore();
   } else {
@@ -4680,6 +4850,9 @@ function bindSettings() {
   $("setBatt").value = SET.batt ?? ""; $("setSeq").value = SET.seq; $("setStale").value = SET.stale ?? "";
   $("setRepair").value = SET.repair ? "on" : "off";
   $("setOffInt").value = SET.offInt;
+  $("setOffStart").value = SET.offStart || "";
+  $("setOffStart").addEventListener("change", async e => { SET.offStart = e.target.value || ""; saveSettings();
+    if (OFF.active) { await setSource("file"); toast(SET.offStart ? "Offline times start at the given time" : "Offline times anchored to the file time"); } });
   $("setFraming").value = SET.framing || "stream";
   $("setRadioWeak").value = SET.radioWeak ?? -100;
   $("setRadioWeak").addEventListener("change", e => { const v = parseInt(e.target.value, 10); SET.radioWeak = Number.isFinite(v) && v < 0 ? v : -100; e.target.value = SET.radioWeak; saveSettings(); renderStats(); scheduleDraw(); });
@@ -4706,7 +4879,7 @@ async function restore() {
 }
 
 // ---------------- control room tabs (v14) ----------------
-const CR_TABS = { trends: [".o-trends"], imu: [".o-imu"], loss: [".o-loss"], report: [".o-report"], play: [".o-play"], gallery: [".o-gallery"],
+const CR_TABS = { trends: [".o-trends"], imu: [".o-imu"], loss: [".o-loss"], rssi: [".o-rssi"], report: [".o-report"], play: [".o-play"], gallery: [".o-gallery"],
   events: [".o-events"], control: [".o-ctl"], setup: [".o-sim", ".o-session", ".o-settings", ".o-log"] };
 function crSelect(tab) {
   if (!CR_TABS[tab]) tab = "trends";
@@ -4780,6 +4953,8 @@ function simInit() {
 
 $("btnConn").addEventListener("click", onConnClicked);
 $("btnExport").addEventListener("click", exportZip);
+$("gExp").addEventListener("click", galleryExport);
+$("gExpWhat").value = SET.galIsp ? "isp" : "raw";
 $("btnClear").addEventListener("click", clearSession);
 $("laCsv").addEventListener("click", exportLossCsv);
 q("#crTabs button").forEach(b => b.addEventListener("click", () => crSelect(b.dataset.tab)));
@@ -4932,14 +5107,24 @@ function ctlInit() {
 // A tab that has connected once keeps reconnecting whenever the capsule advertises, so a forgotten tab could
 // keep writing frames into the shared store. Tabs now talk to each other: a connect in one tab releases the
 // capsule in every other tab, Clear session clears all tabs, and a banner shows when the page is open twice.
+/* v32: all tabs in sync. The tab that holds the BLE link (the "owner") relays every live frame and the DR battery over a
+   BroadcastChannel; every other open tab of this page becomes a viewer and shows the same images, charts and capsule state.
+   Viewers do not write to the shared browser database (the owner already does). A new viewer gets the last 300 images at once. */
 const TABS = (() => {
-  const viewer = new URLSearchParams(location.search).has("view");
-  let ch = null; try { if (!viewer && "BroadcastChannel" in window) ch = new BroadcastChannel("peek1_tabs"); } catch { /* unsupported */ }
+  const viewerUrl = new URLSearchParams(location.search).has("view");
+  let ch = null; try { if (!viewerUrl && "BroadcastChannel" in window) ch = new BroadcastChannel("peek1_tabs"); } catch { /* unsupported */ }
   const me = Math.random().toString(36).slice(2), peers = new Map();
   const post = m => { if (ch) try { ch.postMessage({ ...m, from: me }); } catch { /* closed */ } };
+  const owner = () => !!(typeof device !== "undefined" && device && device.gatt && device.gatt.connected && !OFF.active);
+  let viewing = 0;                                     // time of the last relayed frame / heartbeat from an owner tab
+  const isViewer = () => !owner() && !OFF.active && Date.now() - viewing < 8000;
   function banner() {
     for (const [id, t] of peers) if (Date.now() - t > 12000) peers.delete(id);
-    setBanner("tabs", "warn", peers.size ? `PEEK1 Monitor is also open in ${peers.size} other tab${peers.size > 1 ? "s" : ""} or window${peers.size > 1 ? "s" : ""} of this browser. They share the same saved data; close the extra ones.` : "");
+    //setBanner("tabs", "warn", peers.size ? `PEEK1 Monitor is also open in ${peers.size} other tab${peers.size > 1 ? "s" : ""} or window${peers.size > 1 ? "s" : ""} of this browser. They share the same saved data; close the extra ones.` : "");
+    const n = peers.size, tabs = `${n} other tab${n > 1 ? "s" : ""}`;
+    if (owner() && n) setBanner("tabs", "info", `Live is shared with ${tabs} of this browser (this tab holds the BLE link).`);
+    else if (isViewer()) setBanner("tabs", "info", "Viewer: live images come from another tab of this browser that holds the BLE link. Controls work only in that tab.");
+    else setBanner("tabs", "warn", n ? `PEEK1 Monitor is also open in ${tabs}. They share the same saved data; connect BLE in one of them and the others follow it live.` : "");
   }
   function release() {
     if (!device) return;
@@ -4952,16 +5137,34 @@ const TABS = (() => {
   if (ch) ch.onmessage = e => {
     const m = e.data || {}; if (m.from === me) return;
     if (m.t === "bye") peers.delete(m.from); else peers.set(m.from, Date.now());
-    if (m.t === "hello") post({ t: "here" });
+    //if (m.t === "hello") post({ t: "here" });
+    if (m.t === "hello") { post({ t: "here" }); if (owner()) sendRecent(); }        // a new tab: give it the recent images
     else if (m.t === "owner") release();
     else if (m.t === "clear") clearLocal(false);
+    else if ((m.t === "f" || m.t === "b" || m.t === "hb") && !owner() && !OFF.active) {
+      const was = isViewer(); viewing = Date.now();
+      if (m.t === "f") { try { onLiveFrame(new Uint8Array(m.frame), m.kind, m.ts, true); } catch (err) { log(`[tabs] ${err}`); } }
+      else if (m.t === "b") onBattValue(new Uint8Array(m.d), "tab");
+      if (!was) { banner(); if (m.t !== "f") post({ t: "sync" }); }
+    }
+    else if (m.t === "sync" && owner()) sendRecent();
     banner();
   };
+  function sendRecent() {                              // the last 300 images (the viewer drops the ones it already has)
+    const list = S.imgs.slice(-300);
+    for (const im of list) post({ t: "f", frame: im.frame, kind: im.backlog ? 2 : 1, ts: im.ts });
+  }
   post({ t: "hello" });
-  setInterval(() => { post({ t: "here" }); banner(); }, 5000);
+  setInterval(() => { post({ t: "here" }); if (owner()) post({ t: "hb" }); banner(); }, 2000);
   addEventListener("pagehide", () => post({ t: "bye" }));
-  return { post };
+  return {
+    post,
+    viewer: isViewer,
+    frame: (frame, kind, ts) => { if (owner()) post({ t: "f", frame, kind: kind || 1, ts }); },
+    batt: d => { if (owner()) post({ t: "b", d: Array.from(d) }); },
+  };
 })();
+window.__tabs = TABS;                                   // used by onLiveFrame / put / onBattValue (they are defined earlier in the page)
 
 PEEK_IMU.mount($("imuCard"));                              // v27: IMU orientation panel (3D capsule + pattern strip)
 PEEK_IMU.mountLive($("liveImu"), $("iMeta"));              // third live box next to Front / Back
@@ -4969,6 +5172,170 @@ PEEK_IMU.mountLive($("liveImu"), $("iMeta"));              // third live box nex
   sel.value = ax.long; flip.setAttribute("aria-pressed", String(ax.sign < 0));
   sel.onchange = () => PEEK_IMU.setAxis(sel.value, PEEK_IMU.axis().sign);
   flip.onclick = () => { const a = PEEK_IMU.axis(); PEEK_IMU.setAxis(a.long, -a.sign); flip.setAttribute("aria-pressed", String(a.sign > 0)); }; }
+/* ---------------- v33: RSSI tab: radio link quality against time, losses and capsule orientation ----------------
+   Every image carries: radio RSSI (byte 22, written by the DR), pill seq + pill time, TX power (byte 23) and an IMU sample.
+   Resting IMU samples give the capsule orientation (long-axis angle to the horizon, roll), so the link can be compared per orientation. */
+const RSSIP = (() => {
+  const st = { x: "time", range: "all", seen: -1, pts: [], hit: null };
+  const css = () => getComputedStyle(document.documentElement);
+  const cv = (n, d) => css().getPropertyValue(n).trim() || d;
+  function size(c) {
+    const dpr = window.devicePixelRatio || 1, W = c.clientWidth || 300, H = c.clientHeight || 150;
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); return { g, W, H };
+  }
+  const med = a => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
+  const pct = (a, p) => { if (!a.length) return null; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(p * (b.length - 1))]; };
+  function collect() {                                   // one record per image in seq order (S.imgs), with its IMU, losses, TX power
+    let list = S.imgs;
+    if (st.range !== "all" && list.length) { const t1 = list[list.length - 1].ts - Number(st.range) * 1000; list = list.filter(i => i.ts >= t1); }
+    const out = [];
+    for (let k = 0; k < list.length; k++) {
+      const im = list[k], f = im.frame, v2 = f.length > 27 && f[2] === 0x02;
+      const e = imuOf(im), t = e && e.valid ? PEEK_IMU.tilt(e) : null;
+      const tx = v2 ? (f[23] > 127 ? f[23] - 256 : f[23]) : null;
+      out.push({ im, k, ts: im.ts, rr: im.rr, cam: im.label, ps: im.pillSeq, pitch: t ? t.pitch : null, roll: t ? t.roll : null,
+        mag: e ? e.mag : null, moving: !!(e && !e.valid), tx: tx != null && tx >= -17 && tx <= 22 ? tx : null, lost: 0 });
+    }
+    // lost pill frames before each image: seq jump that is not a single corrupted header (next one = old + 2)
+    // only where the DR seq is consecutive: then the frames are really missing between capsule and recorder (radio loss).
+    // A DR seq jump means the frames reached the recorder but are not in this page (BLE loss / broken image): not a radio loss.
+    for (let k = 1; k < out.length; k++) {
+      const a = out[k - 1].ps, b = out[k].ps, c = out[k + 1] ? out[k + 1].ps : null, z = k >= 2 ? out[k - 2].ps : null;
+      if (a == null || b == null || out[k].im.backlog) continue;
+      const da = out[k - 1].im.seq, db = out[k].im.seq;
+      if (da != null && db != null && ((db - da) & 0xFFFF) !== 1) continue;
+      const d = (b - a) & PSM;
+      if (!(d > 1 && d < PSH)) continue;
+      if (c != null && ((c - a) & PSM) === 2) continue;           // this frame has a corrupted pill seq
+      if (z != null && ((b - z) & PSM) === 2) continue;           // the frame before had a corrupted pill seq
+      out[k].lost = d - 1;
+    }
+    return out;
+  }
+  function draw() {
+    const pts = collect(); st.pts = pts;
+    const main = $("rsMain"); if (!main || main.offsetParent === null) return;
+    const ink = cv("--ink", "#E6EDF3"), muted = cv("--muted", "#8A8D96"), grid = cv("--grid", "#2a2b30");
+    const fc = cv("--blue", "#58A6FF"), bc = cv("--violet", "#D2A8FF"), bad = cv("--bad", "#E5534B"), warn = cv("--warn", "#D29922"), ok = cv("--ok", "#57AB5A");
+    const withR = pts.filter(p => p.rr != null && p.rr !== 0);
+    const rr = withR.map(p => p.rr), lostN = pts.reduce((s, p) => s + p.lost, 0);
+    let rLo = Infinity, rHi = -Infinity; for (const v of rr) { if (v < rLo) rLo = v; if (v > rHi) rHi = v; }   // no Math.min(...big array)
+    // ---- summary ----
+    if (!pts.length) { $("rsSum").textContent = "No images yet"; size(main); ["rsPitch", "rsRoll", "rsHist"].forEach(id => size($(id))); return; }
+    const weak = SET.radioWeak ?? -100, below = rr.filter(v => v < weak).length;
+    const before = []; for (let k = 0; k < pts.length; k++) if (pts[k].lost) for (let j = Math.max(0, k - 3); j <= k; j++) if (pts[j].rr) before.push(pts[j].rr);
+    const bins = new Map(); for (const p of withR) if (p.pitch != null) { const b = Math.round(p.pitch / 30) * 30; if (!bins.has(b)) bins.set(b, []); bins.get(b).push(p.rr); }
+    const bl = [...bins].filter(([, a]) => a.length >= 5).map(([b, a]) => [b, med(a)]).sort((x, y) => y[1] - x[1]);
+    $("rsSum").innerHTML = `Images <b>${pts.length.toLocaleString()}</b> · RSSI median <b>${med(rr) ?? "–"} dBm</b> · 10% worst <b>${pct(rr, .1) ?? "–"}</b> · min <b>${rr.length ? rLo : "–"}</b>` +
+      ` · below ${weak} dBm <b>${rr.length ? ((below / rr.length) * 100).toFixed(1) : 0}%</b> · lost pill frames <b>${lostN}</b>${before.length ? ` (RSSI around them: median <b>${med(before)}</b>)` : ""}` +
+      (bl.length >= 2 ? ` · best angle <b>${bl[0][0]}°</b> (${bl[0][1]} dBm), worst <b>${bl[bl.length - 1][0]}°</b> (${bl[bl.length - 1][1]} dBm)` : "");
+    // ---- main: RSSI (top) + tilt (bottom), shared x ----
+    const { g, W, H } = size(main), L = 44, R = 10, T1 = 8, H1 = Math.round(H * .58), T2 = T1 + H1 + 18, H2 = H - T2 - 18;
+    const n = pts.length, t0 = pts[0].ts, t1 = pts[n - 1].ts || t0 + 1;
+    const X = st.x === "time" ? (p => L + ((p.ts - t0) / Math.max(1, t1 - t0)) * (W - L - R)) : (p => L + (n <= 1 ? 0 : (p.k - pts[0].k) / (n - 1)) * (W - L - R));
+    const rmin = Math.min(-110, rr.length ? Math.floor(rLo / 10) * 10 : -110), rmax = Math.max(-30, rr.length ? Math.ceil(rHi / 10) * 10 : -30);
+    const Y1 = v => T1 + (1 - (v - rmin) / (rmax - rmin)) * H1, Y2 = a => T2 + (1 - (a + 90) / 180) * H2;
+    g.font = "10px system-ui, sans-serif"; g.fillStyle = muted; g.strokeStyle = grid; g.lineWidth = 1;
+    for (let v = rmin; v <= rmax; v += 10) { const y = Math.round(Y1(v)) + .5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(v, L - 4, y); }
+    for (const a of [-90, -45, 0, 45, 90]) { const y = Math.round(Y2(a)) + .5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillText(a + "°", L - 4, y); }
+    g.save(); g.translate(10, T1 + H1 / 2); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillText("RSSI dBm", 0, 0); g.restore();
+    g.save(); g.translate(10, T2 + H2 / 2); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillText("tilt", 0, 0); g.restore();
+    // moving periods (shaded in both plots)
+    g.fillStyle = warn; g.globalAlpha = .10;
+    for (let k = 0; k < n; k++) if (pts[k].moving) { const x = X(pts[k]); g.fillRect(x - 1, T1, 3, H1); g.fillRect(x - 1, T2, 3, H2); }
+    g.globalAlpha = 1;
+    // weak line
+    g.setLineDash([4, 3]); g.strokeStyle = bad; g.globalAlpha = .6; g.beginPath(); g.moveTo(L, Y1(weak)); g.lineTo(W - R, Y1(weak)); g.stroke(); g.globalAlpha = 1; g.setLineDash([]);
+    // TX power changes
+    let lastTx = null; g.strokeStyle = muted; g.fillStyle = muted; g.setLineDash([3, 4]);
+    for (const p of pts) if (p.tx != null && p.tx !== lastTx) { if (lastTx != null) { const x = Math.round(X(p)) + .5; g.beginPath(); g.moveTo(x, T1); g.lineTo(x, T2 + H2); g.stroke(); } g.textAlign = "left"; g.textBaseline = "top"; g.fillText(`TX ${p.tx} dBm`, X(p) + 3, T1 + 1); lastTx = p.tx; }
+    g.setLineDash([]);
+    // RSSI points (per pixel column when there are many)
+    for (const p of withR) { g.fillStyle = p.cam === "B" ? bc : fc; g.globalAlpha = n > 4000 ? .35 : .8; g.fillRect(X(p) - 1, Y1(p.rr) - 1, 2.5, 2.5); }
+    g.globalAlpha = 1;
+    // running median (31 images)
+    g.strokeStyle = ink; g.lineWidth = 1.6; g.beginPath(); let started = false;
+    const step = Math.max(1, Math.floor(withR.length / 800));
+    for (let k = 0; k < withR.length; k += step) {
+      const w = withR.slice(Math.max(0, k - 15), k + 16).map(p => p.rr), y = Y1(med(w)), x = X(withR[k]);
+      if (!started) { g.moveTo(x, y); started = true; } else g.lineTo(x, y);
+    }
+    g.stroke(); g.lineWidth = 1;
+    // losses
+    g.fillStyle = bad; for (const p of pts) if (p.lost) { const x = X(p); g.fillRect(x - 1, T1 + H1 - 10, 3, 10); }
+    // tilt: resting pitch (dots), moving |acc| (orange tick on top)
+    for (const p of pts) {
+      if (p.pitch != null) { g.fillStyle = p.cam === "B" ? bc : fc; g.globalAlpha = .6; g.fillRect(X(p) - 1, Y2(p.pitch) - 1, 2.5, 2.5); }
+      else if (p.moving && p.mag != null) { g.fillStyle = warn; g.globalAlpha = .7; g.fillRect(X(p) - 1, T2, 2, Math.min(H2, Math.abs(p.mag - 1) * H2)); }
+    }
+    g.globalAlpha = 1;
+    // x labels
+    g.fillStyle = muted; g.textBaseline = "top";
+    const lab = p => st.x === "time" ? (p.im.pillTs != null ? "pill " + fmtPillShort(p.im.pillTs) : new Date(p.ts).toLocaleTimeString([], { hour12: false })) : "#" + p.im.seq;
+    g.textAlign = "left"; g.fillText(lab(pts[0]), L, T2 + H2 + 4); g.textAlign = "right"; g.fillText(lab(pts[n - 1]), W - R, T2 + H2 + 4);
+    if (n > 2) { const m = pts[n >> 1]; g.textAlign = "center"; g.fillText(lab(m), X(m), T2 + H2 + 4); }
+    st.map = { X, Y1, T1, H1, T2, H2 };
+    // ---- RSSI vs angle scatters ----
+    const scatter = (id, key, lo, hi, tick) => {
+      const c = $(id), { g, W, H } = size(c), l = 36, r = 6, t = 6, b = 18;
+      const sx = v => l + ((v - lo) / (hi - lo)) * (W - l - r), sy = v => t + (1 - (v - rmin) / (rmax - rmin)) * (H - t - b);
+      g.font = "10px system-ui, sans-serif"; g.fillStyle = muted; g.strokeStyle = grid;
+      for (let v = rmin; v <= rmax; v += 20) { const y = Math.round(sy(v)) + .5; g.beginPath(); g.moveTo(l, y); g.lineTo(W - r, y); g.stroke(); g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(v, l - 3, y); }
+      for (let a = lo; a <= hi; a += tick) { g.textAlign = "center"; g.textBaseline = "top"; g.fillText(a + "°", sx(a), H - b + 3); }
+      const ps = withR.filter(p => p[key] != null);
+      if (!ps.length) { g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("No resting IMU samples", W / 2, H / 2); return; }
+      g.globalAlpha = ps.length > 3000 ? .25 : .6;
+      for (const p of ps) { g.fillStyle = p.cam === "B" ? bc : fc; g.fillRect(sx(p[key]) - 1, sy(p.rr) - 1, 2.5, 2.5); }
+      g.globalAlpha = 1;
+      const bw = (hi - lo) / 12, bm = [];                       // median per bin
+      for (let i = 0; i < 12; i++) { const a = ps.filter(p => p[key] >= lo + i * bw && p[key] < lo + (i + 1) * bw).map(p => p.rr); if (a.length >= 3) bm.push([lo + (i + .5) * bw, med(a)]); }
+      g.strokeStyle = ink; g.lineWidth = 2; g.beginPath(); bm.forEach(([a, v], i) => { const x = sx(a), y = sy(v); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.lineWidth = 1;
+    };
+    scatter("rsPitch", "pitch", -90, 90, 45);
+    scatter("rsRoll", "roll", -180, 180, 90);
+    // ---- histogram + where the losses were ----
+    { const c = $("rsHist"), { g, W, H } = size(c), l = 30, r = 6, t = 6, b = 18, nb = Math.max(1, (rmax - rmin) / 2);
+      const cnt = new Array(nb).fill(0), ls = new Array(nb).fill(0);
+      for (const p of withR) cnt[Math.min(nb - 1, Math.max(0, Math.floor((p.rr - rmin) / 2)))]++;
+      for (let k = 0; k < pts.length; k++) if (pts[k].lost) { const q = pts.slice(Math.max(0, k - 3), k + 1).find(p => p.rr); if (q) ls[Math.min(nb - 1, Math.max(0, Math.floor((q.rr - rmin) / 2)))] += pts[k].lost; }
+      const mx = cnt.reduce((a, v) => Math.max(a, v), 1), bwid = (W - l - r) / nb;
+      g.font = "10px system-ui, sans-serif"; g.fillStyle = muted;
+      for (let v = rmin; v <= rmax; v += 20) { g.textAlign = "center"; g.textBaseline = "top"; g.fillText(v, l + ((v - rmin) / 2) * bwid, H - b + 3); }
+      for (let i = 0; i < nb; i++) {
+        const h = (cnt[i] / mx) * (H - t - b); g.fillStyle = fc; g.globalAlpha = .7; g.fillRect(l + i * bwid + .5, H - b - h, Math.max(1, bwid - 1), h); g.globalAlpha = 1;
+        if (ls[i]) { g.fillStyle = bad; const hh = Math.min(H - t - b, 6 + ls[i] * 3); g.fillRect(l + i * bwid + .5, t, Math.max(2, bwid - 1), hh); }
+      }
+      g.strokeStyle = bad; g.setLineDash([4, 3]); const xw = l + ((weak - rmin) / 2) * bwid; g.beginPath(); g.moveTo(xw, t); g.lineTo(xw, H - b); g.stroke(); g.setLineDash([]);
+    }
+  }
+  // hover / click on the main chart
+  const tip = document.createElement("div"); tip.className = "rs-tip"; tip.hidden = true; document.body.appendChild(tip);
+  function near(ev) {
+    const c = $("rsMain"), m = st.map; if (!m || !st.pts.length) return null;
+    const r = c.getBoundingClientRect(), x = ev.clientX - r.left;
+    let best = null, bd = 1e9;
+    for (const p of st.pts) { const d = Math.abs(m.X(p) - x); if (d < bd) { bd = d; best = p; } }
+    return bd < 12 ? best : null;
+  }
+  function wire() {
+    const c = $("rsMain"); if (!c) return;
+    c.addEventListener("mousemove", ev => {
+      const p = near(ev); if (!p) { tip.hidden = true; return; }
+      tip.textContent = `#${p.im.seq} ${p.cam === "F" ? "Front" : "Back"}${p.im.pillTs != null ? "  pill " + fmtPillTs(p.im.pillTs) : ""}\nRSSI ${p.rr ?? "–"} dBm${p.tx != null ? "  TX " + p.tx + " dBm" : ""}\n` +
+        (p.pitch != null ? `tilt ${p.pitch.toFixed(0)}°  roll ${p.roll.toFixed(0)}°` : p.moving ? `moving |acc| ${p.mag.toFixed(2)} g` : "no IMU") + (p.lost ? `\n${p.lost} pill frame(s) lost before it` : "");
+      tip.style.left = (ev.clientX + 14) + "px"; tip.style.top = (ev.clientY + 10) + "px"; tip.hidden = false;
+    });
+    c.addEventListener("mouseleave", () => { tip.hidden = true; });
+    c.addEventListener("click", ev => { const p = near(ev); if (p) openLb(p.im); });
+    q("[data-rx]").forEach(b => b.onclick = () => { st.x = b.dataset.rx; q("[data-rx]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); draw(); });
+    q("[data-rr]").forEach(b => b.onclick = () => { st.range = b.dataset.rr; q("[data-rr]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); draw(); });
+    window.addEventListener("resize", () => { st.seen = -1; });
+    setInterval(() => { const c2 = $("rsMain"); if (c2 && c2.offsetParent !== null && st.seen !== S.imgs.length) { st.seen = S.imgs.length; try { draw(); } catch (e) { log("[rssi] " + e); } } }, 1500);
+  }
+  wire();
+  return { draw };
+})();
 crSelect(SET.crTab || "trends"); simInit(); ctlInit(); ledSingleUi();
 $("rpPrint").addEventListener("click", printReport);
 $("rpDl").addEventListener("click", downloadReport);
