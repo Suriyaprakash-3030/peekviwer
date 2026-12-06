@@ -424,6 +424,10 @@ details.card > .body { padding: 0 16px 16px; }
 .form input, .form select { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); width: 130px; }
 #log { font-family: var(--mono); font-size: .72rem; max-height: 260px; overflow: auto; white-space: pre; margin: 0; color: var(--muted); }
 
+/* v38: the live capsule box shows no numbers in its header (too crowded on phones) */
+#iMeta { display: none; }
+.ctl-pend { color: var(--warn, #A86400); white-space: nowrap; }
+.ctl-pend:empty { display: none; }
 /* Per-frame rotation controls */
 .frame-rotate { padding: 3px 8px; font-size: .72rem; flex: none; }
 .shot .head { flex-wrap: wrap; }
@@ -1766,8 +1770,8 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
             <div class="filters ctl-col" role="group" aria-label="Back LED colour"><button data-led="AA"></button><button data-led="BB"></button></div>
         <input type="range" min="0" max="100" step="1" value="0" aria-label="Back LED intensity"><output>0%</output></div>
           <div class="cb-grp" id="ctlResGrp" title="Option, not used now (RES_CTRL = false in the script)"><span class="cb-t">Res</span><select id="ctlRes" aria-label="Camera resolution"><option value="0">QQVGA 160×120</option><option value="1">QVGA 320×240</option><option value="2">VGA 640×480</option></select><button id="ctlResGo">Set</button></div>
-          <div class="cb-grp"><span class="cb-t">LED</span><input id="ctlLed" type="number" min="0" max="100" step="2" value="0" inputmode="numeric" style="width:60px" aria-label="LED brightness %, 0 to 100, both cameras"><span class="cb-t">%</span><button id="ctlLedGo">Set</button></div>
-          <div class="cb-grp"><span class="cb-t">TX</span><input id="ctlTx" type="number" min="-9" max="10" step="1" value="0" inputmode="numeric" style="width:60px" aria-label="TX power dBm, -9 to 10"><span class="cb-t">dBm</span><button id="ctlTxGo">Set</button></div>
+          <div class="cb-grp"><span class="cb-t">LED</span><input id="ctlLed" type="number" min="0" max="100" step="2" value="0" inputmode="numeric" style="width:60px" aria-label="LED brightness %, 0 to 100, both cameras"><span class="cb-t">%</span><button id="ctlLedGo">Set</button><span class="cb-t ctl-pend" id="ctlLedPend"></span></div>
+          <div class="cb-grp"><span class="cb-t">TX</span><input id="ctlTx" type="number" min="-9" max="10" step="1" value="0" inputmode="numeric" style="width:60px" aria-label="TX power dBm, -9 to 10"><span class="cb-t">dBm</span><button id="ctlTxGo">Set</button><span class="cb-t ctl-pend" id="ctlTxPend"></span></div>
         </div>
         <div class="ctl-box">
           <h3>Capture</h3>
@@ -1821,6 +1825,10 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
           <input id="setOffStart" type="datetime-local" step="1">
           <label for="setStale">Stale-link warning<small>Warn when no frame arrives for this many seconds while connected.</small></label>
           <input id="setStale" type="number" step="1" min="0" placeholder="off" inputmode="numeric">
+          <label for="setLinkGuard">Pause when phone is too far<small>If live images arrive later than the limit below (2 in a row), or one image takes longer than 4 s, the page disconnects on purpose. The DR then keeps every image on its SD card; the page reconnects after 10, 20, 30 s and the resync fills the gaps.</small></label>
+          <select id="setLinkGuard"><option value="on">On</option><option value="off">Off</option></select>
+          <label for="setLagMax">Late-image limit (s)<small>Default 3 s. The nRF holds about 6 s of images, so keep it below 5.</small></label>
+          <input id="setLagMax" type="number" step="0.5" min="1" max="5" placeholder="3" inputmode="decimal">
         </div>
       </details>
 
@@ -2292,7 +2300,9 @@ const PILL3D = (() => {
     const key = new THREE.DirectionalLight(0xffffff, .75); key.position.set(-20, 30, 60); S.add(key);
     const rim = new THREE.DirectionalLight(0xcfe3ff, .4); rim.position.set(30, -10, -50); S.add(rim);
     m4 = new THREE.Matrix4();
-    pill = makePill(THREE); S.add(pill);
+    //pill = makePill(THREE); S.add(pill);
+    pill = new THREE.Group(); const body = makePill(THREE);   // v38: the antenna end is the front (F) camera:
+    body.rotation.y = Math.PI; pill.add(body); S.add(pill);   // turn the model so that end sits at +X (F) in the views
     if (pending === 0) done();
   }
   function done() { ready = true; readyCb && readyCb(); }
@@ -2334,13 +2344,15 @@ const PILL3D = (() => {
       P[k].g.add(m, gl);
     }
     // LED faces get an emissive boost while blinking; glow sprite just outside each dome
-    const ledFace = { F: P.ringB.f.material, B: P.ringA.b.material };
+    //const ledFace = { F: P.ringB.f.material, B: P.ringA.b.material };
+    const ledFace = { F: P.ringA.b.material, B: P.ringB.f.material };   // v38: ring A (antenna end) = F, ring B = B
     for (const c of ["F", "B"]) { ledFace[c].emissive = new THREE.Color("#fff2c0"); ledFace[c].emissiveMap = ledFace[c].map; ledFace[c].emissiveIntensity = 0; ledMat[c].push(ledFace[c]); }
     const gc = document.createElement("canvas"); gc.width = gc.height = 64;
     { const c = gc.getContext("2d"), gr = c.createRadialGradient(32, 32, 0, 32, 32, 32);
       gr.addColorStop(0, "rgba(255,246,200,1)"); gr.addColorStop(.3, "rgba(255,226,120,.6)"); gr.addColorStop(1, "rgba(255,210,90,0)"); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); }
     const gt = new THREE.CanvasTexture(gc);
-    for (const [c, x] of [["F", 12.4], ["B", -12.4]]) {
+    //for (const [c, x] of [["F", 12.4], ["B", -12.4]]) {
+    for (const [c, x] of [["F", -12.4], ["B", 12.4]]) {         // v38: model coords; the 180 deg turn puts F at +X
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, transparent: true, depthWrite: false, opacity: 0 }));
       sp.scale.set(13, 13, 1); sp.position.x = x; sp.visible = false; root.add(sp); glow[c] = sp;
     }
@@ -2763,6 +2775,9 @@ if (SET.theme === "auto") SET.theme = "dark";   // the toggle is light/dark only
 if (SET.imgV !== 2) { SET.imgMode = "enhanced"; SET.imgV = 2; }
 for (const k of ["rmBackend", "rmUrl", "rmKey", "rmRoom", "rmBaaUrl"]) delete SET[k];   // v19: remote viewing removed
 if (SET.crTab === "remote") SET.crTab = "setup";
+if (SET.linkGuard === undefined) SET.linkGuard = true;   // v37: auto-pause when the phone is too far (see LINK)
+if (!(SET.lagMax > 0)) SET.lagMax = 3;                    // v37: live image later than this (s) = link too slow
+if (!(SET.stallMax > 0)) SET.stallMax = 4;                // v37: one image transfer longer than this (s) = link stalled
 function saveSettings() { try { localStorage.setItem("peek1_settings", JSON.stringify(SET)); } catch { /* optional */ } }
 
 // ---------------- state ----------------
@@ -3067,6 +3082,7 @@ function checkBattery(v, t) {
 }
 
 function onLiveFrame(frame, kind, ts, fromTab) {        // ts / fromTab: frame relayed by the tab that holds the BLE link
+  if (!fromTab) { LINK.frameDone(); if (kind !== 2) LINK.onLive(frame); }   // v37: link guard (lag of live images only)
   let seqEnd = null;
   if (frame.length > 27 && frame[2] === 0x03) {          // part of a split (VGA) frame: wait for all parts
     const j = livePartJoin(frame);
@@ -3337,6 +3353,8 @@ function fitNode0(box, el) {
 function showLive(img) {
   const box = $(img.label === "F" ? "boxF" : "boxB");
   const el = new Image(); el.alt = `${img.label === "F" ? "Front" : "Back"} camera, seq ${img.seq}`;
+  //el._rotation = img.rotation || 0;
+  if (img.rotation == null) img.rotation = (SET.rot && SET.rot[img.label]) || 0;   // v38: a new image keeps the camera's chosen rotation
   el._rotation = img.rotation || 0;
   el.onload = () => {
     const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = `#${img.seq}${img.jstatus === "repaired" ? " · fixed" : ""}`;
@@ -3357,6 +3375,7 @@ function rotateFrame(label, delta) {
   const img = [...S.imgs].reverse().find(v => v.label === label);
   if (!img) { toast(`No ${label === "F" ? "front" : "back"} frame yet`); return; }
   img.rotation = ((img.rotation || 0) + delta + 360) % 360;
+  SET.rot = Object.assign({ F: 0, B: 0 }, SET.rot); SET.rot[label] = img.rotation; saveSettings();   // v38: remembered for the next images
   const box = $(label === "F" ? "boxF" : "boxB");
   if (box._el) { box._el._rotation = img.rotation; box.replaceChildren(fitNode(box, box._el), box._tag); }
   if ($("lb").open && lbList[lbIdx] === img) renderLb();
@@ -4643,7 +4662,8 @@ function onBattValue(d, how) {
   if (how !== "tab") window.__tabs?.batt(d);            // v32: other tabs show the DR battery too
 }
 function onBattEvt(e) { onBattValue(toBytes(e.target.value), "notify"); }
-function onTxEvt(e) { const d = toBytes(e.target.value); if (d.length > S.maxChunk) S.maxChunk = d.length; assembler.onChunk(d); }
+//function onTxEvt(e) { const d = toBytes(e.target.value); if (d.length > S.maxChunk) S.maxChunk = d.length; assembler.onChunk(d); }
+function onTxEvt(e) { const d = toBytes(e.target.value); if (d.length > S.maxChunk) S.maxChunk = d.length; LINK.onChunk(d); assembler.onChunk(d); }
 function onRssiEvt(e) { const d = toBytes(e.target.value); if (!d.length) return;
   onLiveEvent({ ts: Date.now(), type: "rssi", src: "link", dbm: d[0] > 127 ? d[0] - 256 : d[0] }); }
 function onDiagEvt(e) { const d = toBytes(e.target.value); if (d.length < 12) return;
@@ -4652,6 +4672,7 @@ function onAdvEvt(e) {
   if (typeof e.rssi !== "number") return;
   const now = Date.now();
   if (now - lastAdvStore >= 1000) { lastAdvStore = now; onLiveEvent({ ts: now, type: "rssi", src: "adv", dbm: e.rssi }); }
+  if (LINK.paused && now < LINK.nextTry) return;       // v37: wait out the back-off before trying again
   if (!manualDisconnect && !connecting && !device.gatt.connected) { clearTimeout(reconnectTimer); tryConnect(); }
 }
 async function startAdvWatch() {
@@ -4662,6 +4683,59 @@ async function startAdvWatch() {
 }
 function stopAdvWatch() { if (advAbort) { advAbort.abort(); advAbort = null; } }
 function markDisconnected() { battStale(); if (R.connectedSince) { R.connectedMs += Date.now() - R.connectedSince; R.connectedSince = null; } }
+
+/* v37: LINK guard - phone far away but BLE still connected.
+   A slow BLE link fills the nRF's 8 image slots in about 6 s; the DR then answers BUSY and images can be lost
+   before they reach the SD card. The guard watches how late live images arrive (lag) and whether one image
+   transfer stalls. When the link is too slow it disconnects on purpose: while disconnected the nRF writes every
+   image to the SD card only, and after the reconnect the existing resync sends the missed images to the page
+   (duplicates are dropped). Reconnect tries back off 10 s, 20 s, 30 s so the link does not flap.
+   Web only: no firmware change. Cost: a few comparisons per image + one 1 s timer. */
+const LINK = {
+  base: null, lastPms: null, lastT: 0, bad: 0, lag: null,
+  inFrame: false, frameStart: 0,
+  paused: false, step: 0, nextTry: 0, probeUntil: 0, pauses: 0,
+  BACKOFF: [10000, 20000, 30000],
+  on() { return SET.linkGuard !== false && !SIM.on && !OFF.active; },
+  onChunk(d) {                                         // a new image starts with C0 5A
+    const now = Date.now();
+    if ((d.length >= 2 && d[0] === 0xC0 && d[1] === 0x5A) || !this.inFrame) { this.inFrame = true; this.frameStart = now; }
+  },
+  frameDone() { this.inFrame = false; },
+  onLive(frame) {                                      // lag = (phone time - pill time) above the smallest value seen
+    if (frame.length < 14) return;
+    const now = Date.now(), pms = ((frame[10] << 24) | (frame[11] << 16) | (frame[12] << 8) | frame[13]) >>> 0, d = now - pms;
+    if (this.base == null || (this.lastPms != null && pms < this.lastPms)) this.base = d;   // first image or pill restart
+    else { this.base += (now - this.lastT) * 0.0005; if (d < this.base) this.base = d; }   // allow 0.5 ms/s clock drift
+    this.lastPms = pms; this.lastT = now;
+    const lag = (d - this.base) / 1000; this.lag = lag;
+    if (lag > 120) { this.base = d; this.bad = 0; return; }                                 // header bit error / clock jump: re-anchor
+    if (lag > SET.lagMax) { if (++this.bad >= 2) this.trip(`live images ${lag.toFixed(1)} s late`); } else this.bad = 0;
+  },
+  tick() {
+    if (!this.on() || !device || !device.gatt.connected) return;
+    const now = Date.now();
+    if (this.inFrame && now - this.frameStart > SET.stallMax * 1000) this.trip(`one image took over ${SET.stallMax} s`);
+    else if (this.probeUntil && now > this.probeUntil) {                                    // 10 s good after a reconnect
+      this.probeUntil = 0; this.step = 0; setBanner("link", null); note("ok", "Link good again: live images back");
+    }
+  },
+  trip(why) {
+    if (!this.on() || this.paused || !device || !device.gatt.connected) return;
+    const wait = this.BACKOFF[Math.min(this.step, this.BACKOFF.length - 1)];
+    this.paused = true; this.step++; this.pauses++; this.bad = 0; this.inFrame = false; this.probeUntil = 0;
+    this.nextTry = Date.now() + wait;
+    note("warn", `Phone too far from the DR (${why}): live view paused, the DR keeps every image on its SD card; retry in ${wait / 1000} s`);
+    setBanner("link", "warn", "Phone too far from the DR: live view paused. Nothing is lost: the DR keeps every image on its SD card. Move closer; the page reconnects by itself and resyncs the missed images.");
+    toast("Phone too far: live paused");
+    clearTimeout(reconnectTimer);
+    try { device.gatt.disconnect(); } catch { /* already down */ }   // -> gattserverdisconnected -> scheduleReconnect()
+  },
+  onConnected() { if (this.paused) { this.paused = false; this.probeUntil = Date.now() + 10000; } this.inFrame = false; this.bad = 0; },
+  delay() { return this.paused ? Math.max(3000, this.nextTry - Date.now()) : 2000; },
+  reset() { this.paused = false; this.step = 0; this.probeUntil = 0; this.inFrame = false; this.bad = 0; setBanner("link", null); }
+};
+setInterval(() => LINK.tick(), 1000);
 
 async function connectGatt() {
   connecting = true;
@@ -4687,6 +4761,7 @@ async function connectGatt() {
     try { const dc = await svc.getCharacteristic(CHAR_DIAG_UUID); dc.addEventListener("characteristicvaluechanged", onDiagEvt);
       await dc.startNotifications(); log("[ble] firmware diagnostics characteristic found"); } catch { /* proposed, not in firmware yet */ }
     R.connectedSince = Date.now(); TABS.post({ t: "owner" }); onLiveEvent({ ts: Date.now(), type: "link", up: true });
+    LINK.onConnected();                                  // v37: 10 s probation after a pause
     if (R.wasUnexpected) { R.reconnects++; R.wasUnexpected = false; note("ok", "Reconnected"); toast("Reconnected"); }
     else note("ok", `Connected to ${device.name || DEVICE_NAME}`);
     setPill("connected", `Connected · ${device.name || DEVICE_NAME}`); setConnButton("Disconnect", false);
@@ -4700,15 +4775,17 @@ async function tryConnect() {
 function scheduleReconnect() {
   clearTimeout(reconnectTimer);
   if (manualDisconnect || !device) return;
-  setPill("retrying", "Link lost · reconnecting…"); setConnButton("Stop retrying", false);
-  startAdvWatch(); reconnectTimer = setTimeout(tryConnect, 2000);
+  //setPill("retrying", "Link lost · reconnecting…"); setConnButton("Stop retrying", false);
+  //startAdvWatch(); reconnectTimer = setTimeout(tryConnect, 2000);
+  setPill("retrying", LINK.paused ? "Paused · phone too far · retrying" : "Link lost · reconnecting…"); setConnButton("Stop retrying", false);
+  startAdvWatch(); reconnectTimer = setTimeout(tryConnect, LINK.delay());   // v37: backs off while paused
 }
 function setConnButton(text, primary) { const b = $("btnConn"); b.textContent = text; b.className = primary ? "primary" : ""; }
 
 async function onConnClicked() {
   const label = $("btnConn").textContent;
   if (label === "Disconnect" || label === "Stop retrying") {
-    manualDisconnect = true; clearTimeout(reconnectTimer);
+    manualDisconnect = true; clearTimeout(reconnectTimer); LINK.reset();   // v37
     if (device && device.gatt.connected) device.gatt.disconnect();
     markDisconnected(); startAdvWatch();
     setPill("", "Disconnected"); setConnButton("Connect", true); return;
@@ -4716,7 +4793,7 @@ async function onConnClicked() {
   if (OFF.active) return;
   if (SIM.on) simStop("real capsule connecting");
   if (!navigator.bluetooth) { showSupportBanner(); return; }
-  manualDisconnect = false;
+  manualDisconnect = false; LINK.reset();              // v37
   try {
     if (!device) {
       device = await navigator.bluetooth.requestDevice({ filters: [{ name: DEVICE_NAME }, { services: [SERVICE_UUID] }], optionalServices: [SERVICE_UUID] });
@@ -4725,6 +4802,8 @@ async function onConnClicked() {
         onLiveEvent({ ts: Date.now(), type: "link", up: false, manual: manualDisconnect });
         markDisconnected(); renderStats();
         if (manualDisconnect) { note("info", "Disconnected by user"); setPill("", "Disconnected"); setConnButton("Connect", true); }
+        //else { R.wasUnexpected = true; note("bad", "Link lost unexpectedly"); toast("Link lost, reconnecting…"); scheduleReconnect(); }
+        else if (LINK.paused) { R.wasUnexpected = true; scheduleReconnect(); }   // v37: paused on purpose, already noted
         else { R.wasUnexpected = true; note("bad", "Link lost unexpectedly"); toast("Link lost, reconnecting…"); scheduleReconnect(); }
       });
       device.addEventListener("advertisementreceived", onAdvEvt);
@@ -4786,7 +4865,8 @@ async function exportZip() {
     `Sequence gaps (mode "${SET.seq}"): ${SET.seq === "off" ? "not checked" : S.seqGap}`,
     `DR battery: ${S.drb.length ? `last ${S.drb[S.drb.length - 1][1].toFixed(2)} V, min ${Math.min(...S.drb.map(p => p[1])).toFixed(2)} V` : "-"}`,
     `Pill battery: ${S.batt.length ? `last ${S.batt[S.batt.length - 1][1].toFixed(2)} V, min ${Math.min(...S.batt.map(p => p[1])).toFixed(2)} V, max ${Math.max(...S.batt.map(p => p[1])).toFixed(2)} V` : "-"}`,
-    `Max notification chunk: ${S.maxChunk || "-"} B`, `Reconnects (this page load): ${R.reconnects}`, "",
+    `Max notification chunk: ${S.maxChunk || "-"} B`, `Reconnects (this page load): ${R.reconnects}`,
+    `Link pauses, phone too far (this page load): ${LINK.pauses}`, "",
     "Note: internal bench diagnostic, not for clinical use.", ""].join("\n");
   files.push({ name: "summary.txt", data: enc.encode(summary) });
   files.push({ name: "frames.csv", data: enc.encode(csv.join("\n") + "\n") });
@@ -5073,6 +5153,10 @@ function bindSettings() {
   $("setRepair").addEventListener("change", async e => { SET.repair = e.target.value === "on"; saveSettings(); await restore(); toast(SET.repair ? "Auto-repair on" : "Auto-repair off: showing raw images"); });
   $("setBatt").addEventListener("change", e => { const v = parseFloat(e.target.value); SET.batt = Number.isFinite(v) ? v : null; R.battAlarm = false; saveSettings(); renderStats(); scheduleDraw(); });
   $("setStale").addEventListener("change", e => { const v = parseInt(e.target.value, 10); SET.stale = v > 0 ? v : null; saveSettings(); renderStats(); });
+  $("setLinkGuard").value = SET.linkGuard === false ? "off" : "on";                       // v37
+  $("setLinkGuard").addEventListener("change", e => { SET.linkGuard = e.target.value === "on"; if (!SET.linkGuard) LINK.reset(); saveSettings(); toast(SET.linkGuard ? "Auto-pause on" : "Auto-pause off"); });
+  $("setLagMax").value = SET.lagMax;
+  $("setLagMax").addEventListener("change", e => { const v = parseFloat(e.target.value); SET.lagMax = v >= 1 && v <= 5 ? v : 3; e.target.value = SET.lagMax; saveSettings(); });
   $("setSeq").addEventListener("change", async e => { SET.seq = e.target.value; saveSettings(); await restore(); toast("Sequence gaps recalculated"); });
   q("[data-win]").forEach(b => b.setAttribute("aria-pressed", String(String(SET.win) === b.dataset.win)));
 }
@@ -5242,13 +5326,18 @@ function capSync(now) {
   let ctlOk = false; try { ctlOk = !!CTL; } catch (e) { /* controls not set up yet */ }
   if (!ctlOk) return;
   const r = document.querySelector('.ctl-led[data-cam="f"] input[type=range]');
-  if (P.led == null && SET.ctl.f.pct !== c.led && !CTL.timers.f && document.activeElement !== r) { SET.ctl.f.pct = c.led; SET.ctl.b.pct = c.led; ctlRender(); }
+  //if (P.led == null && SET.ctl.f.pct !== c.led && !CTL.timers.f && document.activeElement !== r) { SET.ctl.f.pct = c.led; SET.ctl.b.pct = c.led; ctlRender(); }
+  if (SET.ctl.f.pct !== c.led && !CTL.timers.f && document.activeElement !== r) { SET.ctl.f.pct = c.led; SET.ctl.b.pct = c.led; ctlRender(); }   // v38: always the capsule's value
   const rs = $("ctlRes"), ui = RES_CODE_UI[c.res];                      // the dropdown shows what the capsule uses
   if (P.res == null && ui != null && document.activeElement !== rs && rs.value !== String(ui)) rs.value = String(ui);
   const tx = $("ctlTx");
-  if (P.txp == null && document.activeElement !== tx && tx.value !== String(c.txp)) tx.value = String(c.txp);
+  //if (P.txp == null && document.activeElement !== tx && tx.value !== String(c.txp)) tx.value = String(c.txp);
+  if (document.activeElement !== tx && tx.value !== String(c.txp)) tx.value = String(c.txp);   // v38: box = capsule value, sent value shows as pending
   const le = $("ctlLed");                                                   // LED box shows what the capsule uses (unless a sent value is pending)
-  if (P.led == null && document.activeElement !== le && le.value !== String(c.led)) le.value = String(c.led);
+  //if (P.led == null && document.activeElement !== le && le.value !== String(c.led)) le.value = String(c.led);
+  if (document.activeElement !== le && le.value !== String(c.led)) le.value = String(c.led);   // v38
+  $("ctlLedPend").textContent = P.led != null ? `→ ${P.led}% pending` : "";
+  $("ctlTxPend").textContent = P.txp != null ? `→ ${P.txp} dBm pending` : "";
 }
 function ledSend(cam, record) {
   const s = SET.ctl[cam], v = Math.round(s.pct * 255 / 100);
@@ -5302,12 +5391,14 @@ function ctlInit() {
     const v = parseInt($("ctlRes").value, 10); CAP_PEND.res = RES_VAL[v]; CAP_PEND.t = Date.now(); ctlSend([0x07, FW_OP.res, RES_VAL[v]], `resolution ${RES_NAME[v]}`, true); };
   $("ctlLedGo").onclick = () => {                         // LED: same as TX power, one value, sent with "Set"
     const p = Math.max(0, Math.min(100, parseInt($("ctlLed").value, 10) || 0)); $("ctlLed").value = p;
-    SET.ctl.f.pct = p; SET.ctl.b.pct = p; saveSettings(); ledSend("f", true); };
+    SET.ctl.f.pct = p; SET.ctl.b.pct = p; saveSettings(); ledSend("f", true);
+    $("ctlLed").blur(); capSync(Date.now()); };            // v38: the box goes back to the capsule's value until the capsule applies it
   $("ctlLed").addEventListener("keydown", e => { if (e.key === "Enter") $("ctlLedGo").click(); });
   $("ctlTx").addEventListener("keydown", e => { if (e.key === "Enter") $("ctlTxGo").click(); });
   $("ctlTxGo").onclick = () => { if (FW_OP.txp == null) { toast("TX power opcode not set in FW_OP"); return; }
     const d = Math.max(-9, Math.min(10, parseInt($("ctlTx").value, 10) || 0)); $("ctlTx").value = d;   // the pill accepts -9..+10 dBm
-    CAP_PEND.txp = d; CAP_PEND.t = Date.now(); ctlSend([0x07, FW_OP.txp, d], `TX power ${d} dBm`, true); };
+    CAP_PEND.txp = d; CAP_PEND.t = Date.now(); ctlSend([0x07, FW_OP.txp, d], `TX power ${d} dBm`, true);
+    $("ctlTx").blur(); capSync(Date.now()); };             // v38
   $("ctlMore").onclick = () => { crSelect("control"); $("ctlCard").scrollIntoView({ behavior: "smooth", block: "nearest" }); };
   $("btnCtl").onclick = () => { const h = document.querySelector("header.top"), on = !h.classList.contains("cb-open");
     h.classList.toggle("cb-open", on); $("btnCtl").setAttribute("aria-expanded", String(on)); };
