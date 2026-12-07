@@ -1582,13 +1582,7 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
     <div class="card kpi" id="kCap"><div class="accent"></div>
       <div class="label" title="What the capsule really uses, read from every frame (Himax header bytes 5, 6 and frame bytes 23, 26)">Capsule camera</div>
       <div class="value" id="kCapV">–</div>
-      <div class="sub"><span> FRONT LED <b id="kCapLed">–</b></span><span>TX <b id="kCapTx">–</b></span><span>Ver <b id="kCapVer">–</b></span></div>
-      <div class="sub"><span id="kCapSrc">No v2 frame yet</span></div>
-    </div>
-     <div class="card kpi" id="kCap"><div class="accent"></div>
-      <div class="label" title="What the capsule really uses, read from every frame (Himax header bytes 5, 6 and frame bytes 23, 26)">Capsule camera</div>
-      <div class="value" id="kCapV">–</div>
-      <div class="sub"><span> BACK LED <b id="kCapLed">–</b></span><span>TX <b id="kCapTx">–</b></span><span>Ver <b id="kCapVer">–</b></span></div>
+      <div class="sub"><span>LED <b id="kCapLed">–</b></span><span>Mode <b id="kCapMode">–</b></span><span>TX <b id="kCapTx">–</b></span><span>Ver <b id="kCapVer">–</b></span></div>
       <div class="sub"><span id="kCapSrc">No v2 frame yet</span></div>
     </div>
     <div class="card kpi" id="kRate"><div class="accent"></div>
@@ -1776,8 +1770,11 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
             <div class="filters ctl-col" role="group" aria-label="Back LED colour"><button data-led="AA"></button><button data-led="BB"></button></div>
         <input type="range" min="0" max="100" step="1" value="0" aria-label="Back LED intensity"><output>0%</output></div>
           <div class="cb-grp" id="ctlResGrp" title="Option, not used now (RES_CTRL = false in the script)"><span class="cb-t">Res</span><select id="ctlRes" aria-label="Camera resolution"><option value="0">QQVGA 160×120</option><option value="1">QVGA 320×240</option><option value="2">VGA 640×480</option></select><button id="ctlResGo">Set</button></div>
-          <div class="cb-grp"><span class="cb-t">LED</span><input id="ctlLed" type="number" min="0" max="100" step="2" value="0" inputmode="numeric" style="width:60px" aria-label="LED brightness %, 0 to 100, both cameras"><span class="cb-t">%</span><button id="ctlLedGo">Set</button><span class="cb-t ctl-pend" id="ctlLedPend"></span></div>
+          <!-- v39: one LED box per camera (was one LED for both: id ctlLed / ctlLedGo / ctlLedPend) -->
+          <div class="cb-grp"><span class="cb-t f">LED F</span><input id="ctlLedF" type="number" min="0" max="100" step="2" value="0" inputmode="numeric" style="width:60px" aria-label="Front LED brightness %, 0 to 100"><span class="cb-t">%</span><button id="ctlLedFGo">Set</button><span class="cb-t ctl-pend" id="ctlLedFPend"></span></div>
+          <div class="cb-grp"><span class="cb-t b">LED B</span><input id="ctlLedB" type="number" min="0" max="100" step="2" value="0" inputmode="numeric" style="width:60px" aria-label="Back LED brightness %, 0 to 100"><span class="cb-t">%</span><button id="ctlLedBGo">Set</button><span class="cb-t ctl-pend" id="ctlLedBPend"></span></div>
           <div class="cb-grp"><span class="cb-t">TX</span><input id="ctlTx" type="number" min="-9" max="10" step="1" value="0" inputmode="numeric" style="width:60px" aria-label="TX power dBm, -9 to 10"><span class="cb-t">dBm</span><button id="ctlTxGo">Set</button><span class="cb-t ctl-pend" id="ctlTxPend"></span></div>
+          <div class="cb-grp" title="Only in the pill's slow phase (1 image / min): the pill then takes 1 image / s until it restarts"><button id="ctlActive">Active mode</button><span class="cb-t" id="ctlActiveSt"></span></div>
         </div>
         <div class="ctl-box">
           <h3>Capture</h3>
@@ -1886,11 +1883,13 @@ function radioRssiOf(f) {                // written by the recorder (STM32): v1 
 }
 // v2 frame (byte 2 = 0x02): 5 Himax LED %, 6 Himax resolution, 10..13 pill timestamp ms since boot (BE),
 // 20..21 pill seq (BE), 22 radio RSSI (DR), 23 pill TX power int8 dBm, 24..25 DR seq, 26 settings version applied
+// v39: 5 = LED % of the camera that took this image; 14 = b0 RX window, b1 active mode allowed, b2 active by command, b4..5 phase
 const RES_CODE_NAME = ["VGA", "QVGA", "QQVGA"];
 const RES_CODE_DIM = ["640×480", "320×240", "160×120"];
 const RES_CODE_UI = { 0: 2, 1: 1, 2: 0 };   // pill code -> ctlRes option value (UI: QQVGA 0, QVGA 1, VGA 2)
 var RES_CTRL = false;   // resolution control in the Control tab: option kept, switched off for now (true = enable)
-var CAP_PEND = { led: null, res: null, txp: null, t: 0 };   // last value sent from here and not yet reported by the capsule
+//var CAP_PEND = { led: null, res: null, txp: null, t: 0 };
+var CAP_PEND = { led: null, res: null, txp: null, t: 0, ledF: null, ledB: null, act: 0 };   // v39: LED per camera, act = time the active request was sent   // last value sent from here and not yet reported by the capsule
 //function pillSeqOf(f) { return (((f[14] >> 1) & 0x7F) << 16) | (f[20] << 8) | f[21]; }   // 23 bits: byte 14 bits 1..7 + bytes 20..21
 const PILL_SEQ_23 = false;              // the capsule sends a 16-bit pill seq (bytes 20..21). true only after the firmware fills byte 14 bits 1..7
 const PSM = PILL_SEQ_23 ? 0x7FFFFF : 0xFFFF, PSH = PILL_SEQ_23 ? 0x400000 : 0x8000;   // seq mask, "went back" threshold
@@ -1990,6 +1989,9 @@ function parseSystemData(f) {          // same byte map as the capsule firmware 
     imgCountDocumented: v2 ? null : f[12] | (f[13] << 8),
     imgCountObserved: f[25],                       // NOTE: also low byte of BE seq at 24–25
     rxWindow: (f[14] & 1) === 1,                   // bit0: the capsule opens a receive window after this frame (bits 1..7 = pill seq high bits)
+    actOk: v2 ? (f[14] & 0x02) !== 0 : false,      // v39 bit1: active mode can be asked now (pill in its slow phase)
+    actCmd: v2 ? (f[14] & 0x04) !== 0 : false,     // v39 bit2: pill in active mode by a command
+    phase: v2 ? (f[14] >> 4) & 3 : null,           // v39 bits 4..5: schedule phase index
     imuValid: !!(f[19] & 1),                       // v27: bytes 15..19 = acc X Y Z (int8), gyro byte, flags
     pillMode: v2 ? null : f[26],
     radioRssi: radioRssiOf(f),
@@ -2988,7 +2990,13 @@ function ingestFrame(rec, live) {
     const c0 = S.cap, run = sysd.pillTsMs;
     // run time: a jump far ahead of the wall clock is a bit error (e.g. +2^24 ms); keep the old value for that one frame
     const runOk = !c0 || run < c0.run || run <= c0.run + Math.max(0, t - c0.t) + 120000;
-    S.cap = { t, led: sysd.ledPct, res: sysd.resCode, txp: sysd.txPowerDbm, ver: sysd.setVer, run: runOk ? run : c0.run + Math.max(0, t - c0.t) };
+    //S.cap = { t, led: sysd.ledPct, res: sysd.resCode, txp: sysd.txPowerDbm, ver: sysd.setVer, run: runOk ? run : c0.run + Math.max(0, t - c0.t) };
+    // v39: LED per camera (byte 5 = LED of the camera that took this image); mode bits only when two frames in a row agree (no radio CRC)
+    const raw = { ok: sysd.actOk, cmd: sysd.actCmd, ph: sysd.phase }, prev = c0 && c0.actRaw;
+    const same = prev && prev.ok === raw.ok && prev.cmd === raw.cmd && prev.ph === raw.ph;
+    S.cap = { t, led: sysd.ledPct, res: sysd.resCode, txp: sysd.txPowerDbm, ver: sysd.setVer, run: runOk ? run : c0.run + Math.max(0, t - c0.t),
+      ledF: label === "F" ? sysd.ledPct : c0 ? c0.ledF : null, ledB: label === "B" ? sysd.ledPct : c0 ? c0.ledB : null,
+      actRaw: raw, act: same ? raw : (c0 ? c0.act : null) };
   } else if (sysd && sysd.v2 && !sysd.capOk) S.hdrBadVal = (S.hdrBadVal || 0) + 1;
   if (sysd && sysd.v2 && label !== "?") pillTrack(sysd.pillSeq, rec, live, t);   // v32: one-frame look-ahead (bit errors are not losses)
   if (false) {                                          // v31 tracker, kept for reference (replaced by pillTrack)
@@ -5321,34 +5329,75 @@ function capSync(now) {
     $("kCapSrc").textContent = "No v2 frame yet"; setKpi("kCap", null); return; }
   const P = CAP_PEND;
   if (P.led != null && Math.abs(c.led - P.led) <= 1) P.led = null;          // the capsule rounds to 2 % steps
+  if (P.ledF != null && c.ledF != null && Math.abs(c.ledF - P.ledF) <= 1) P.ledF = null;   // v39
+  if (P.ledB != null && c.ledB != null && Math.abs(c.ledB - P.ledB) <= 1) P.ledB = null;
+  if (P.act && c.act && c.act.cmd) P.act = 0;
   if (P.res != null && c.res === P.res) P.res = null;
   if (P.txp != null && c.txp === P.txp) P.txp = null;
   $("kCapV").innerHTML = `${RES_CODE_NAME[c.res] ?? "?" + c.res}<small>${RES_CODE_DIM[c.res] ?? ""}</small>`;
-  $("kCapLed").textContent = c.led + "%"; $("kCapTx").textContent = c.txp + " dBm"; $("kCapVer").textContent = c.ver;
-  $("ctlNow").textContent = `Capsule now: LED ${c.led}% · ${RES_CODE_NAME[c.res] ?? c.res} ${RES_CODE_DIM[c.res] ?? ""} · TX ${c.txp} dBm · settings ver ${c.ver}`;
-  const pend = [P.led != null ? `LED ${P.led}%` : "", P.res != null ? RES_CODE_NAME[P.res] : "", P.txp != null ? `TX ${P.txp} dBm` : ""].filter(Boolean);
+  //$("kCapLed").textContent = c.led + "%"; $("kCapTx").textContent = c.txp + " dBm"; $("kCapVer").textContent = c.ver;
+  //$("ctlNow").textContent = `Capsule now: LED ${c.led}% · ${RES_CODE_NAME[c.res] ?? c.res} ${RES_CODE_DIM[c.res] ?? ""} · TX ${c.txp} dBm · settings ver ${c.ver}`;
+  //const pend = [P.led != null ? `LED ${P.led}%` : "", P.res != null ? RES_CODE_NAME[P.res] : "", P.txp != null ? `TX ${P.txp} dBm` : ""].filter(Boolean);
+  const pc = v => v == null ? "–" : v + "%";                                 // v39: LED per camera, mode
+  $("kCapLed").textContent = `F ${pc(c.ledF)} · B ${pc(c.ledB)}`; $("kCapTx").textContent = c.txp + " dBm"; $("kCapVer").textContent = c.ver;
+  $("kCapMode").textContent = actText(c);
+  $("ctlNow").textContent = `Capsule now: LED F ${pc(c.ledF)} · LED B ${pc(c.ledB)} · ${RES_CODE_NAME[c.res] ?? c.res} ${RES_CODE_DIM[c.res] ?? ""} · TX ${c.txp} dBm · ${actText(c)} · settings ver ${c.ver}`;
+  const pend = [P.ledF != null ? `LED F ${P.ledF}%` : "", P.ledB != null ? `LED B ${P.ledB}%` : "", P.res != null ? RES_CODE_NAME[P.res] : "",
+    P.txp != null ? `TX ${P.txp} dBm` : "", P.act ? "active mode" : ""].filter(Boolean);
   $("kCapSrc").textContent = pend.length ? `Waiting for capsule: ${pend.join(", ")}` : `from capsule · ${fmtAge(now - c.t)} ago`;
   setKpi("kCap", pend.length ? "warn" : "ok");
   let ctlOk = false; try { ctlOk = !!CTL; } catch (e) { /* controls not set up yet */ }
   if (!ctlOk) return;
   const r = document.querySelector('.ctl-led[data-cam="f"] input[type=range]');
   //if (P.led == null && SET.ctl.f.pct !== c.led && !CTL.timers.f && document.activeElement !== r) { SET.ctl.f.pct = c.led; SET.ctl.b.pct = c.led; ctlRender(); }
-  if (SET.ctl.f.pct !== c.led && !CTL.timers.f && document.activeElement !== r) { SET.ctl.f.pct = c.led; SET.ctl.b.pct = c.led; ctlRender(); }   // v38: always the capsule's value
+  //if (SET.ctl.f.pct !== c.led && !CTL.timers.f && document.activeElement !== r) { SET.ctl.f.pct = c.led; SET.ctl.b.pct = c.led; ctlRender(); }   // v38: always the capsule's value
+  if (c.ledF != null && SET.ctl.f.pct !== c.ledF && !CTL.timers.f && document.activeElement !== r) { SET.ctl.f.pct = c.ledF; ctlRender(); }   // v39: per camera
+  if (c.ledB != null && SET.ctl.b.pct !== c.ledB && !CTL.timers.b) { SET.ctl.b.pct = c.ledB; ctlRender(); }
   const rs = $("ctlRes"), ui = RES_CODE_UI[c.res];                      // the dropdown shows what the capsule uses
   if (P.res == null && ui != null && document.activeElement !== rs && rs.value !== String(ui)) rs.value = String(ui);
   const tx = $("ctlTx");
   //if (P.txp == null && document.activeElement !== tx && tx.value !== String(c.txp)) tx.value = String(c.txp);
   if (document.activeElement !== tx && tx.value !== String(c.txp)) tx.value = String(c.txp);   // v38: box = capsule value, sent value shows as pending
-  const le = $("ctlLed");                                                   // LED box shows what the capsule uses (unless a sent value is pending)
+  //const le = $("ctlLed");                                                   // LED box shows what the capsule uses (unless a sent value is pending)
   //if (P.led == null && document.activeElement !== le && le.value !== String(c.led)) le.value = String(c.led);
-  if (document.activeElement !== le && le.value !== String(c.led)) le.value = String(c.led);   // v38
-  $("ctlLedPend").textContent = P.led != null ? `→ ${P.led}% pending` : "";
+  //if (document.activeElement !== le && le.value !== String(c.led)) le.value = String(c.led);   // v38
+  //$("ctlLedPend").textContent = P.led != null ? `→ ${P.led}% pending` : "";
+  for (const k of ["F", "B"]) {                                             // v39: each LED box shows what that camera reports
+    const box = $("ctlLed" + k), v = c["led" + k], pv = P["led" + k];
+    if (v != null && document.activeElement !== box && box.value !== String(v)) box.value = String(v);
+    $("ctlLed" + k + "Pend").textContent = pv != null ? `→ ${pv}% pending` : "";
+  }
+  actRender(now);
   $("ctlTxPend").textContent = P.txp != null ? `→ ${P.txp} dBm pending` : "";
 }
 function ledSend(cam, record) {
   const s = SET.ctl[cam], v = Math.round(s.pct * 255 / 100);
-  CAP_PEND.led = s.pct; CAP_PEND.t = Date.now();
-  return ctlSend([0x07, LED_OP[cam][s.led], v], LED_SINGLE ? `LED ${s.pct}%` : `${cam === "f" ? "front" : "back"} ${LED_NAME[s.led]} ${s.pct}%`, record);
+  //CAP_PEND.led = s.pct; CAP_PEND.t = Date.now();
+  CAP_PEND[cam === "f" ? "ledF" : "ledB"] = s.pct; CAP_PEND.t = Date.now();   // v39: 07 03 vv = front, 07 05 vv = back
+  //return ctlSend([0x07, LED_OP[cam][s.led], v], LED_SINGLE ? `LED ${s.pct}%` : `${cam === "f" ? "front" : "back"} ${LED_NAME[s.led]} ${s.pct}%`, record);
+  return ctlSend([0x07, LED_OP[cam][s.led], v], LED_SINGLE ? `LED ${cam === "f" ? "F" : "B"} ${s.pct}%` : `${cam === "f" ? "front" : "back"} ${LED_NAME[s.led]} ${s.pct}%`, record);
+}
+/* v39: active mode. The pill reports in byte 14: bit1 = it can take the request now (slow phase, 1 image / min),
+   bit2 = it is in active mode by a command. The button works only in the slow phase, once, until the pill confirms. */
+const ACT_WAIT_MS = 180000;                               // no confirmation after 3 min: offer a retry
+function actState(c, now) {
+  if (!c || !c.act) return "none";
+  if (c.act.cmd) return "active";
+  if (CAP_PEND.act) return now - CAP_PEND.act < ACT_WAIT_MS ? (c.act.ok ? "wait" : "wait") : (c.act.ok ? "retry" : "fast");
+  return c.act.ok ? "ready" : c.act.ph === 0 ? "start" : "fast";
+}
+function actText(c) {
+  const st = actState(c, Date.now());
+  return { none: "–", active: "Active (1 img/s)", wait: "Slow, active asked", retry: "Slow", ready: "Slow (1 img/min)", start: "Start phase", fast: "1 img/s (schedule)" }[st];
+}
+function actRender(now) {
+  const b = $("ctlActive"), t = $("ctlActiveSt"); if (!b) return;
+  const st = actState(S.cap, now || Date.now());
+  const ui = { none: ["Active mode", true, ""], ready: ["Active mode", false, "pill in slow phase"],
+    wait: ["Waiting for pill…", true, "≤ 1 min"], retry: ["Retry active mode", false, "not confirmed"],
+    active: ["Active ✓", true, "1 image / s"], start: ["Active mode", true, "start phase: not yet"], fast: ["Active mode", true, "already 1 image / s"] }[st];
+  b.textContent = ui[0]; b.disabled = ui[1] || !ctlReady(); t.textContent = ui[2];
+  b.classList.toggle("on", st === "active");
 }
 function ctlRender() {
   const ok = ctlReady();
@@ -5365,6 +5414,7 @@ function ctlRender() {
     const r = box.querySelector("input[type=range]"); if (document.activeElement !== r) r.value = s.pct;
   }
   $("ctlCamF").checked = SET.ctl.camF; $("ctlCamB").checked = SET.ctl.camB;
+  actRender();                                          // v39: the loop above enabled every button; the active button follows the pill
 }
 function ctlInit() {
   $("ctlStart").onclick = () => ctlSend([0x08, 0x01, 0x01], "start stream", true);
@@ -5395,11 +5445,26 @@ function ctlInit() {
   $("ctlRes").disabled = $("ctlResGo").disabled = !RES_CTRL;          // shown, but not usable while RES_CTRL is false
   $("ctlResGo").onclick = () => { if (!RES_CTRL || FW_OP.res == null) { toast("Resolution control is switched off (RES_CTRL)"); return; }
     const v = parseInt($("ctlRes").value, 10); CAP_PEND.res = RES_VAL[v]; CAP_PEND.t = Date.now(); ctlSend([0x07, FW_OP.res, RES_VAL[v]], `resolution ${RES_NAME[v]}`, true); };
-  $("ctlLedGo").onclick = () => {                         // LED: same as TX power, one value, sent with "Set"
-    const p = Math.max(0, Math.min(100, parseInt($("ctlLed").value, 10) || 0)); $("ctlLed").value = p;
-    SET.ctl.f.pct = p; SET.ctl.b.pct = p; saveSettings(); ledSend("f", true);
-    $("ctlLed").blur(); capSync(Date.now()); };            // v38: the box goes back to the capsule's value until the capsule applies it
-  $("ctlLed").addEventListener("keydown", e => { if (e.key === "Enter") $("ctlLedGo").click(); });
+  //$("ctlLedGo").onclick = () => {                         // LED: same as TX power, one value, sent with "Set"
+  //  const p = Math.max(0, Math.min(100, parseInt($("ctlLed").value, 10) || 0)); $("ctlLed").value = p;
+  for (const k of ["F", "B"]) {                           // v39: LED per camera, sent with "Set": 07 03 vv (F) / 07 05 vv (B)
+    const cam = k.toLowerCase(), box = $("ctlLed" + k);
+    $("ctlLed" + k + "Go").onclick = () => {
+      const p = Math.max(0, Math.min(100, parseInt(box.value, 10) || 0));
+      SET.ctl[cam].pct = p; saveSettings(); ledSend(cam, true);
+      box.blur(); capSync(Date.now());                    // the box goes back to the capsule's value until the capsule applies it
+    };
+    box.addEventListener("keydown", e => { if (e.key === "Enter") $("ctlLed" + k + "Go").click(); });
+  }
+  $("ctlActive").onclick = () => {                        // v39: 07 0E 01, once, only in the slow phase
+    if (!confirm("Active mode: the pill leaves its 1 image / min phase and takes 1 image every second until it restarts. The battery runs down much faster. Continue?")) return;
+    CAP_PEND.act = Date.now(); CAP_PEND.t = Date.now();
+    ctlSend([0x07, 0x0E, 0x01], "active mode", true).then(ok => { if (!ok) CAP_PEND.act = 0; actRender(); });
+    actRender();
+  };
+  //  SET.ctl.f.pct = p; SET.ctl.b.pct = p; saveSettings(); ledSend("f", true);
+  //  $("ctlLed").blur(); capSync(Date.now()); };            // v38: the box goes back to the capsule's value until the capsule applies it
+  //$("ctlLed").addEventListener("keydown", e => { if (e.key === "Enter") $("ctlLedGo").click(); });
   $("ctlTx").addEventListener("keydown", e => { if (e.key === "Enter") $("ctlTxGo").click(); });
   $("ctlTxGo").onclick = () => { if (FW_OP.txp == null) { toast("TX power opcode not set in FW_OP"); return; }
     const d = Math.max(-9, Math.min(10, parseInt($("ctlTx").value, 10) || 0)); $("ctlTx").value = d;   // the pill accepts -9..+10 dBm
