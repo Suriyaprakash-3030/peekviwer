@@ -424,28 +424,6 @@ details.card > .body { padding: 0 16px 16px; }
 .form input, .form select { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); width: 130px; }
 #log { font-family: var(--mono); font-size: .72rem; max-height: 260px; overflow: auto; white-space: pre; margin: 0; color: var(--muted); }
 
-/* v40: 3D twin tab */
-.tw-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; }
-@media (max-width: 860px) { .tw-grid { grid-template-columns: minmax(0, 1fr); } }
-.tw-stage { position: relative; height: clamp(320px, 58vh, 600px); border-radius: 12px; overflow: hidden; touch-action: none; cursor: grab; background: var(--bezel, #0b0f0d); }
-.tw-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.tw-wait { position: absolute; inset: 0; display: grid; place-items: center; }
-.tw-hint { position: absolute; left: 10px; bottom: 8px; font-size: 12px; pointer-events: none; }
-.tw-lbl { position: absolute; left: 0; top: 0; font-size: 12px; padding: 1px 7px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; pointer-events: none; white-space: nowrap; }
-.tw-side { display: grid; gap: 10px; align-content: start; }
-.tw-cams { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tw-cams figure { margin: 0; } .tw-cams figcaption { font-size: 12px; font-weight: 600; margin-bottom: 3px; }
-.tw-im { aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: #000; display: grid; place-items: center; }
-.tw-im img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
-.tw-sw { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
-.tw-dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: 14px; }
-.tw-dl dt { color: var(--muted, #6b7280); } .tw-dl dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.tw-tl { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
-.tw-tl input[type=range] { flex: 1 1 200px; }
-/* v40: bigger capsule (IMU) live box */
-.monitor:not(#_):not(#__):not(#___) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1fr); }
-@media (max-width: 700px) { .monitor:not(#_):not(#__):not(#___) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #shotI:not(#_) { grid-column: 1 / -1; min-height: 300px; } }
-@media (max-width: 600px) { .monitor:not(#_):not(#__):not(#___) { grid-template-columns: 1fr; } #shotI:not(#_) { min-height: 300px; } }
 /* v38: the live capsule box shows no numbers in its header (too crowded on phones) */
 #iMeta { display: none; }
 .ctl-pend { color: var(--warn, #A86400); white-space: nowrap; }
@@ -1625,7 +1603,7 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
 
   <div class="main">
     <nav class="crtabs" id="crTabs" role="tablist" aria-label="Panels">
-      <button role="tab" data-tab="trends">Trends</button><button role="tab" data-tab="imu">IMU</button><button role="tab" data-tab="loss">Loss</button><button role="tab" data-tab="rssi">RSSI</button><button role="tab" data-tab="twin">3D twin</button><button role="tab" data-tab="report">Report</button>
+      <button role="tab" data-tab="trends">Trends</button><button role="tab" data-tab="imu">IMU</button><button role="tab" data-tab="loss">Loss</button><button role="tab" data-tab="rssi">RSSI</button><button role="tab" data-tab="report">Report</button>
       <button role="tab" data-tab="play">Playback</button><button role="tab" data-tab="gallery">Gallery</button><button role="tab" data-tab="events">Events</button>
       <button role="tab" data-tab="control">Control</button><button role="tab" data-tab="setup">Setup</button>
     </nav>
@@ -1716,30 +1694,6 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
         <p class="rm-note">Top: radio RSSI of every image (<span style="color:var(--blue)">● front</span> <span style="color:var(--violet)">● back</span>), the running median (line), lost pill frames (red ticks), TX power changes (dashed) and moving periods (shaded).
           Middle: capsule long-axis angle to the horizon (resting samples) and |acc| when moving. Bottom: which capsule orientation gives the better link.
           Replay walks through the images: the capsule, the RSSI gauge and the image follow, and the ring in the bottom charts shows where that image sits.</p>
-      </section>
-
-      <!-- v40: 3D twin: the pill with what each camera saw, inside a sphere that records where "down" was -->
-      <section class="card o-twin" id="twinCard">
-        <h2>3D twin <span class="act muted" id="twSum"></span></h2>
-        <div class="tw-grid">
-          <div class="tw-stage" id="twStage"><canvas id="twCv"></canvas><div class="tw-wait muted" id="twWait">Loading 3D…</div><div id="twLbls"></div>
-            <div class="tw-hint muted">Drag = turn · wheel = zoom · click a dot = open that image</div></div>
-          <div class="tw-side">
-            <div class="tw-cams">
-              <figure><figcaption class="f">F · front</figcaption><div class="tw-im"><img id="twImF" alt="Front camera image"></div></figure>
-              <figure><figcaption class="b">B · back</figcaption><div class="tw-im"><img id="twImB" alt="Back camera image"></div></figure>
-            </div>
-            <label class="tw-sw"><input type="checkbox" id="twAuto" checked> Auto-orient (gravity down in the image)</label>
-            <dl class="tw-dl">
-              <dt>State</dt><dd id="twSt">–</dd><dt>Front camera points</dt><dd id="twPt">–</dd><dt>Roll</dt><dd id="twRl">–</dd>
-              <dt>Image turned by</dt><dd id="twAo">–</dd><dt>Pill time</dt><dd id="twTm">–</dd><dt>Pill seq</dt><dd id="twSq">–</dd>
-            </dl>
-          </div>
-        </div>
-        <div class="tw-tl"><button id="twPlay">▶ Play</button><input type="range" id="twT" min="0" max="0" value="0" aria-label="Image"><span class="mono" id="twN">–</span>
-          <label class="tw-sw"><input type="checkbox" id="twFollow" checked> Follow live</label></div>
-        <p class="rm-note">Each dot is where gravity pointed, seen from the pill, for one resting image (green = newer). A tight cluster = the pill lay still; a trail = it rolled.
-          Auto-orient assumes the IMU's Y axis is the image's up direction; one calibration image fixes that on the real pill.</p>
       </section>
 
       <section class="card o-loss" id="lossCard">
@@ -2361,7 +2315,7 @@ const PILL3D = (() => {
   }
   function done() { ready = true; readyCb && readyCb(); }
 
-  function makePill(THREE, opt = {}) {   // v40: opt.noFx = second copy (3D twin): no LED blink / glow hooks
+  function makePill(THREE) {
     const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
     const ld = new THREE.TextureLoader();
     const tex = u => { pending++; const t = ld.load(u, () => { if (--pending === 0 && R) done(); }, undefined, () => { if (--pending === 0 && R) done(); }); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; };
@@ -2400,7 +2354,7 @@ const PILL3D = (() => {
     // LED faces get an emissive boost while blinking; glow sprite just outside each dome
     //const ledFace = { F: P.ringB.f.material, B: P.ringA.b.material };
     const ledFace = { F: P.ringA.b.material, B: P.ringB.f.material };   // v38: ring A (antenna end) = F, ring B = B
-    if (!opt.noFx) for (const c of ["F", "B"]) { ledFace[c].emissive = new THREE.Color("#fff2c0"); ledFace[c].emissiveMap = ledFace[c].map; ledFace[c].emissiveIntensity = 0; ledMat[c].push(ledFace[c]); }
+    for (const c of ["F", "B"]) { ledFace[c].emissive = new THREE.Color("#fff2c0"); ledFace[c].emissiveMap = ledFace[c].map; ledFace[c].emissiveIntensity = 0; ledMat[c].push(ledFace[c]); }
     const gc = document.createElement("canvas"); gc.width = gc.height = 64;
     { const c = gc.getContext("2d"), gr = c.createRadialGradient(32, 32, 0, 32, 32, 32);
       gr.addColorStop(0, "rgba(255,246,200,1)"); gr.addColorStop(.3, "rgba(255,226,120,.6)"); gr.addColorStop(1, "rgba(255,210,90,0)"); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); }
@@ -2408,7 +2362,7 @@ const PILL3D = (() => {
     //for (const [c, x] of [["F", 12.4], ["B", -12.4]]) {
     for (const [c, x] of [["F", -12.4], ["B", 12.4]]) {         // v38: model coords; the 180 deg turn puts F at +X
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, transparent: true, depthWrite: false, opacity: 0 }));
-      sp.scale.set(13, 13, 1); sp.position.x = x; sp.visible = false; if (!opt.noFx) { root.add(sp); glow[c] = sp; }
+      sp.scale.set(13, 13, 1); sp.position.x = x; sp.visible = false; root.add(sp); glow[c] = sp;
     }
     // 2 coin cells
     for (const x of [-4.4, -1.6]) {
@@ -2475,10 +2429,7 @@ const PILL3D = (() => {
 
   const kick = () => (window.requestIdleCallback ? requestIdleCallback(start, { timeout: 4000 }) : setTimeout(start, 1500));
   if (document.readyState === "complete") kick(); else addEventListener("load", kick, { once: true });
-  //return { render, blink, blinking, onReady: f => { readyCb = f; if (ready) f(); }, ready: () => ready && !failed, VIEW, MMU };
-  return { render, blink, blinking, onReady: f => { readyCb = f; if (ready) f(); }, ready: () => ready && !failed, VIEW, MMU,
-    three: () => (window.THREE && window.THREE.WebGLRenderer && !failed) ? window.THREE : null,   // v40: for the 3D twin
-    model: THREE => { const m = makePill(THREE, { noFx: true }); m.rotation.y = Math.PI; return m; } };   // antenna end = F at +X
+  return { render, blink, blinking, onReady: f => { readyCb = f; if (ready) f(); }, ready: () => ready && !failed, VIEW, MMU };
 })();
 </script>
 <script id="imu">
@@ -2994,7 +2945,6 @@ function ingestFrame(rec, live) {
   if (label !== "?" && !rec.backlog) { const ip = PEEK_IMU.fromFrame(frame, t, label, seq); if (ip) PEEK_IMU.push(ip); }   // live IMU card: not old resync samples (playback shows them)
   //if (live && !rec.backlog && (label === "F" || label === "B")) { PILL3D.blink(label); PEEK_IMU.redraw(); }   // v35: blink that end's LED on the 3D pill
   if (live && !rec.backlog && (label === "F" || label === "B")) { PILL3D.blink(label, frame.length > 5 ? frame[5] : null); PEEK_IMU.redraw(); }   // v36: glow = LED % (byte 5)
-  if (typeof TWIN !== "undefined") TWIN.changed();                     // v40: new image for the 3D twin (cheap: only flags it)
   if (seq != null && S.lossDet.length) {                 // v11: a frame cut off earlier and now received complete (STM32 resend)
     for (let i = S.lossDet.length - 1, n = 0; i >= 0 && n < 50; i--, n++) {
       const l = S.lossDet[i];
@@ -3424,7 +3374,9 @@ function showLive(img) {
     const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = `#${img.seq}${img.jstatus === "repaired" ? " · fixed" : ""}`;
     box._el = el; box._tag = tag;
     box.replaceChildren(fitNode(box, el), tag);
-    $(img.label === "F" ? "fMeta" : "bMeta").textContent = `${tClock(img.ts)} · ${kb(img.jpeg.length)} · ${el.naturalWidth}×${el.naturalHeight}${img.rr != null ? ` · ${img.rr} dBm` : ""}`;
+    //$(img.label === "F" ? "fMeta" : "bMeta").textContent = `${tClock(img.ts)} · ${kb(img.jpeg.length)} · ${el.naturalWidth}×${el.naturalHeight}${img.rr != null ? ` · ${img.rr} dBm` : ""}`;
+    const capLed = S.cap ? (img.label === "F" ? S.cap.ledF : S.cap.ledB) : null;   // v41: this camera's LED % as the capsule reports it
+    $(img.label === "F" ? "fMeta" : "bMeta").textContent = `${tClock(img.ts)} · ${kb(img.jpeg.length)} · ${el.naturalWidth}×${el.naturalHeight}${img.rr != null ? ` · ${img.rr} dBm` : ""}${capLed != null ? ` · LED ${capLed}%` : ""}`;
     const shot = $(img.label === "F" ? "shotF" : "shotB");
     shot.classList.remove("flash"); void shot.offsetWidth; shot.classList.add("flash");
     clearTimeout(shot._ft); shot._ft = setTimeout(() => shot.classList.remove("flash"), 1300);
@@ -5237,175 +5189,9 @@ async function restore() {
   return merged.length;
 }
 
-// ---------------- v40: 3D twin ----------------
-// The pill (same model as the live box) with two view cones that show what the front and back cameras saw, inside a sphere.
-// Each dot on the sphere = where gravity pointed, seen from the pill, for one resting image (from the IMU in the frame).
-// Own WebGL canvas, built only when the tab is opened; renders only while something changes (turn, zoom, new image, play).
-const TWIN = (() => {
-  "use strict";
-  const RS = 52, D2R = Math.PI / 180, MAXDOTS = 20000;
-  let T3 = null, R = null, SC = null, cam = null, body = null, cones = {}, dotsGeo = null, dotsObj = null, nowDot = null, arrow = null, qT = null;
-  let shown = false, built = false, raf = 0, last = 0, playAcc = 0, playing = false, dirty = true, lastBuild = 0;
-  let az = .55, el = .32, zoom = 1, idx = -1, list = [], dotImg = [], prevAng = { F: 0, B: 0 }, lbl = {};
-  const texCache = new Map();
-
-  function visible(on) {
-    shown = on;
-    if (on && !built) tryBuild();
-    if (on) { rebuild(true); need(); }
-  }
-  function changed() { dirty = true; if (shown) need(); }
-  function tryBuild() {
-    const THREE = PILL3D.three();
-    if (!THREE) { $("twWait").textContent = "Loading 3D… (needs the 3D library; offline it is not available)"; setTimeout(() => { if (shown && !built) tryBuild(); }, 1000); return; }
-    T3 = THREE; built = true; $("twWait").remove();
-    const cv = $("twCv");
-    R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: "low-power" });
-    R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.outputEncoding = THREE.sRGBEncoding;
-    SC = new THREE.Scene(); cam = new THREE.PerspectiveCamera(34, 1, 1, 2000);
-    SC.add(new THREE.HemisphereLight(0xffffff, 0x5a6a60, .9));
-    const key = new THREE.DirectionalLight(0xffffff, .75); key.position.set(40, 80, 90); SC.add(key);
-    body = new THREE.Group(); SC.add(body);
-    body.add(PILL3D.model(THREE));
-    [300, 1200, 3000].forEach(ms => setTimeout(need, ms));        // part textures load in the background
-    for (const [k, s] of [["F", 1], ["B", -1]]) {                // view cones with the camera images
-      const x0 = 13.8 * s, x1 = 44 * s, hw = 15, hh = 11.25, col = k === "F" ? 0x4f9be8 : 0x9aa5a0;
-      const pts = [[x1, hh, hw], [x1, hh, -hw], [x1, -hh, -hw], [x1, -hh, hw]], v = [], fv = [];
-      for (const q of pts) v.push(x0, 0, 0, ...q);
-      for (let i = 0; i < 4; i++) { v.push(...pts[i], ...pts[(i + 1) % 4]); fv.push(x0, 0, 0, ...pts[i], ...pts[(i + 1) % 4]); }
-      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
-      const fg = new THREE.BufferGeometry(); fg.setAttribute("position", new THREE.Float32BufferAttribute(fv, 3));
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(2 * hw, 2 * hh), new THREE.MeshBasicMaterial({ color: 0x222222, side: THREE.DoubleSide }));
-      pl.position.x = x1; pl.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2;
-      body.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: .75 })),
-               new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .08, side: THREE.DoubleSide, depthWrite: false })), pl);
-      cones[k] = pl;
-    }
-    body.add(new THREE.Mesh(new THREE.SphereGeometry(RS, 48, 32), new THREE.MeshBasicMaterial({ color: 0x9fb3a8, transparent: true, opacity: .05, depthWrite: false })),
-             new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.SphereGeometry(RS, 24, 12)), new THREE.LineBasicMaterial({ color: 0x9fb3a8, transparent: true, opacity: .14 })));
-    dotsGeo = new THREE.BufferGeometry();
-    dotsGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MAXDOTS * 3), 3));
-    dotsGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(MAXDOTS * 3), 3));
-    dotsGeo.setDrawRange(0, 0);
-    dotsObj = new THREE.Points(dotsGeo, new THREE.PointsMaterial({ size: 3.2, vertexColors: true, sizeAttenuation: true }));
-    body.add(dotsObj);
-    nowDot = new THREE.Mesh(new THREE.SphereGeometry(3, 20, 14), new THREE.MeshBasicMaterial({ color: 0x4f9be8 })); body.add(nowDot);
-    arrow = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), RS - 4, 0x4f9be8, 6, 3.5); body.add(arrow);
-    SC.add(new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(RS + 22, 18, 0), 36, 0x8a948f, 7, 4));   // world down
-    qT = new THREE.Quaternion();
-    const box = $("twLbls"); const mk = t => { const d = document.createElement("div"); d.className = "tw-lbl"; d.textContent = t; box.appendChild(d); return d; };
-    lbl = { F: mk("F"), B: mk("B"), G: mk("gravity") };
-    bindInput();
-  }
-
-  function downOf(img) {                                         // gravity in the pill frame (unit), null when no resting sample
-    const e = img && imuOf(img); if (!e || !e.valid) return null;
-    const m = Math.hypot(e.a[0], e.a[1], e.a[2]) || 1;
-    return new T3.Vector3(-e.a[0] / m, -e.a[1] / m, -e.a[2] / m);   // the sensor reads +1 g upwards at rest
-  }
-  function rebuild(force) {                                      // image list + dots, at most once a second while live
-    if (!built || (!force && !dirty)) return;
-    const t = performance.now(); if (!force && t - lastBuild < 1000) return;
-    lastBuild = t; dirty = false;
-    const follow = $("twFollow").checked && (idx < 0 || idx >= list.length - 2);
-    list = S.imgs.filter(im => im.label === "F" || im.label === "B");
-    const pos = dotsGeo.attributes.position.array, col = dotsGeo.attributes.color.array;
-    const step = Math.max(1, Math.ceil(list.length / MAXDOTS)); let n = 0; dotImg = [];
-    const c0 = new T3.Color(0x8a948f), c1 = new T3.Color(0x7fb36a), c = new T3.Color();
-    for (let i = 0; i < list.length && n < MAXDOTS; i += step) {
-      const g = downOf(list[i]); if (!g) continue;
-      pos[n * 3] = g.x * RS; pos[n * 3 + 1] = g.y * RS; pos[n * 3 + 2] = g.z * RS;
-      c.copy(c0).lerp(c1, list.length > 1 ? i / (list.length - 1) : 1); col[n * 3] = c.r; col[n * 3 + 1] = c.g; col[n * 3 + 2] = c.b;
-      dotImg.push(i); n++;
-    }
-    dotsGeo.setDrawRange(0, n); dotsGeo.attributes.position.needsUpdate = true; dotsGeo.attributes.color.needsUpdate = true; dotsGeo.computeBoundingSphere();
-    $("twT").max = String(Math.max(0, list.length - 1));
-    $("twSum").textContent = `${list.length.toLocaleString("en-US")} images · ${n.toLocaleString("en-US")} resting samples`;
-    if (!list.length) { $("twN").textContent = "no images yet"; return; }
-    show(follow || idx < 0 ? list.length - 1 : Math.min(idx, list.length - 1));
-  }
-  const texOf = img => {
-    const u = imgUrl(img);
-    if (!texCache.has(u)) { if (texCache.size > 40) { const [k, t] = texCache.entries().next().value; t.dispose(); texCache.delete(k); }
-      const t = new T3.TextureLoader().load(u, need); t.encoding = T3.sRGBEncoding; texCache.set(u, t); }
-    return texCache.get(u);
-  };
-  function near(i, lab) {                                        // nearest image of a camera around index i
-    for (let d = 0; d < 6; d++) { for (const j of [i - d, i + d]) { const q = list[j]; if (q && q.label === lab) return q; } }
-    return null;
-  }
-  function fmtT(ms) { if (ms == null) return "–"; const s = Math.round(ms / 1000); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }
-  function show(i) {
-    if (!list.length) return;
-    idx = Math.max(0, Math.min(list.length - 1, i)); $("twT").value = String(idx); $("twN").textContent = `${idx + 1} / ${list.length}`;
-    const cur = list[idx], f = near(idx, "F"), b = near(idx, "B");
-    for (const [k, im] of [["F", f], ["B", b]]) { const m = cones[k].material; m.map = im ? texOf(im) : null; m.color.set(im ? 0xffffff : 0x222222); m.needsUpdate = true; }
-    let g = null; for (let j = idx; j >= 0 && j > idx - 400 && !g; j--) g = downOf(list[j]);   // last resting sample up to here
-    const e = imuOf(cur);
-    $("twSt").textContent = !e ? "no IMU sample" : e.valid ? "resting" : "moving";
-    if (g) {
-      nowDot.visible = arrow.visible = true; nowDot.position.copy(g).multiplyScalar(RS); arrow.setDirection(g);
-      qT.setFromUnitVectors(g, new T3.Vector3(0, -1, 0));
-      const up = Math.round(Math.asin(Math.max(-1, Math.min(1, -g.x))) / D2R);   // front camera above / below the horizon
-      $("twPt").textContent = Math.abs(up) < 8 ? "level" : up > 0 ? `up ${up}°` : `down ${-up}°`;
-      $("twRl").textContent = `${Math.round(Math.atan2(g.z, -g.y) / D2R)}°`;
-    } else { nowDot.visible = arrow.visible = false; $("twPt").textContent = "–"; $("twRl").textContent = "–"; }
-    const turn = (k, gx, gy) => (!g || Math.hypot(gx, gy) < .25) ? prevAng[k] : (prevAng[k] = Math.round(90 + Math.atan2(gy, gx) / D2R));
-    const aF = turn("F", g ? g.z : 0, g ? g.y : 0), aB = turn("B", g ? -g.z : 0, g ? g.y : 0), auto = $("twAuto").checked;
-    $("twImF").src = f ? imgUrl(f) : ""; $("twImB").src = b ? imgUrl(b) : "";
-    $("twImF").style.transform = auto ? `rotate(${aF}deg) scale(1.25)` : "none";
-    $("twImB").style.transform = auto ? `rotate(${aB}deg) scale(1.25)` : "none";
-    $("twAo").textContent = auto ? `F ${((aF % 360) + 360) % 360}° · B ${((aB % 360) + 360) % 360}°` : "off";
-    $("twTm").textContent = fmtT(cur.pillTs); $("twSq").textContent = cur.pillSeq != null ? cur.pillSeq.toLocaleString("en-US") : "–";
-    need();
-  }
-  function fit() { const st = $("twStage"), a = st.clientWidth / st.clientHeight, vh = Math.tan(17 * D2R); return Math.max((RS + 46) / (vh * a), RS * 1.25 / vh) * zoom; }
-  const pr = () => new T3.Vector3();
-  function place(el, p) { const st = $("twStage"), v = p.clone().project(cam); el.style.transform = `translate(${(v.x + 1) / 2 * st.clientWidth}px,${(1 - v.y) / 2 * st.clientHeight}px) translate(-50%,-50%)`; }
-  function frame(t) {
-    raf = 0; if (!shown || !built) return;
-    const dt = last ? Math.min(.05, (t - last) / 1000) : 0; last = t;
-    rebuild(false);
-    if (playing) { playAcc += dt; if (playAcc > .25) { playAcc = 0; if (idx >= list.length - 1) { playing = false; $("twPlay").textContent = "▶ Play"; } else show(idx + 1); } }
-    const st = $("twStage"), w = st.clientWidth, h = st.clientHeight, cv = $("twCv"), px = R.getPixelRatio();
-    if (cv.width !== Math.round(w * px) || cv.height !== Math.round(h * px)) { R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
-    const settling = body.quaternion.angleTo(qT) > .002; body.quaternion.slerp(qT, settling ? Math.min(1, dt * 6 || 1) : 1);
-    const d = fit(); cam.position.set(d * Math.cos(el) * Math.sin(az), d * Math.sin(el), d * Math.cos(el) * Math.cos(az)); cam.lookAt(0, 0, 0);
-    SC.updateMatrixWorld(true); R.render(SC, cam);
-    place(lbl.F, new T3.Vector3(56, 0, 0).applyMatrix4(body.matrixWorld)); place(lbl.B, new T3.Vector3(-56, 0, 0).applyMatrix4(body.matrixWorld));
-    place(lbl.G, new T3.Vector3(RS + 22, -24, 0));
-    if (playing || settling || dirty) need(); else last = 0;
-  }
-  function need() { if (!raf && shown) raf = requestAnimationFrame(frame); }
-  function bindInput() {
-    const st = $("twStage"), ray = new T3.Raycaster(), mp = new T3.Vector2(), pts = new Map(); let moved = 0, pd = 0;
-    ray.params.Points.threshold = 3;
-    st.addEventListener("pointerdown", e => { st.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pd = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
-    st.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; const o = pts.get(e.pointerId);
-      if (pts.size === 1) { az -= (e.clientX - o[0]) * .008; el = Math.max(-1.4, Math.min(1.4, el + (e.clientY - o[1]) * .008)); moved += Math.abs(e.clientX - o[0]) + Math.abs(e.clientY - o[1]); }
-      pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd) zoom = Math.max(.5, Math.min(2.2, zoom * pd / d)); pd = d; moved = 99; }
-      need(); });
-    const up = e => { const was = pts.size; pts.delete(e.pointerId); pd = 0;
-      if (was === 1 && moved < 6) { const r = st.getBoundingClientRect(); mp.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-        ray.setFromCamera(mp, cam); const hit = ray.intersectObject(dotsObj)[0];
-        if (hit && dotImg[hit.index] != null) { playing = false; $("twPlay").textContent = "▶ Play"; $("twFollow").checked = false; show(dotImg[hit.index]); } } };
-    st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
-    st.addEventListener("wheel", e => { e.preventDefault(); zoom = Math.max(.5, Math.min(2.2, zoom * Math.exp(e.deltaY * .0012))); need(); }, { passive: false });
-    new ResizeObserver(need).observe(st);
-    $("twT").addEventListener("input", e => { playing = false; $("twPlay").textContent = "▶ Play"; $("twFollow").checked = +e.target.value >= list.length - 1; show(+e.target.value); });
-    $("twPlay").onclick = () => { playing = !playing; $("twPlay").textContent = playing ? "❚❚ Pause" : "▶ Play"; if (playing) { $("twFollow").checked = false; if (idx >= list.length - 1) show(0); } need(); };
-    $("twAuto").onchange = () => show(idx);
-    $("twFollow").onchange = e => { if (e.target.checked) show(list.length - 1); };
-  }
-  // on screen = tab open (wide layout) or scrolled into view (phone layout, every card stacked)
-  try { new IntersectionObserver(es => visible(es[es.length - 1].isIntersecting)).observe($("twinCard")); } catch { /* old browser: the tab hook below still works */ }
-  return { visible, changed };
-})();
-
 // ---------------- control room tabs (v14) ----------------
 const CR_TABS = { trends: [".o-trends"], imu: [".o-imu"], loss: [".o-loss"], rssi: [".o-rssi"], report: [".o-report"], play: [".o-play"], gallery: [".o-gallery"],
-  events: [".o-events"], control: [".o-ctl"], setup: [".o-sim", ".o-session", ".o-settings", ".o-log"], twin: [".o-twin"] };   // v40: twin
+  events: [".o-events"], control: [".o-ctl"], setup: [".o-sim", ".o-session", ".o-settings", ".o-log"] };
 function crSelect(tab) {
   if (!CR_TABS[tab]) tab = "trends";
   SET.crTab = tab; saveSettings();
@@ -5413,7 +5199,6 @@ function crSelect(tab) {
   q("#crTabs button").forEach(b => { const on = b.dataset.tab === tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
   if (tab === "setup") q(".o-settings, .o-log").forEach(d => { if (d.tagName === "DETAILS") d.open = true; });
   scheduleDraw(); scheduleLoss(); if (tab === "play") pvBuild("keep"); if (tab === "imu") PEEK_IMU.redraw();
-  if (typeof TWIN !== "undefined") TWIN.visible(tab === "twin");   // v40
 }
 function crBadge(tab, n) { const b = document.querySelector(`#crTabs [data-tab="${tab}"]`); if (!b) return; if (n > 0) b.dataset.alert = n > 99 ? "99+" : String(n); else delete b.dataset.alert; }
 
@@ -5568,20 +5353,22 @@ function capSync(now) {
   const r = document.querySelector('.ctl-led[data-cam="f"] input[type=range]');
   //if (P.led == null && SET.ctl.f.pct !== c.led && !CTL.timers.f && document.activeElement !== r) { SET.ctl.f.pct = c.led; SET.ctl.b.pct = c.led; ctlRender(); }
   //if (SET.ctl.f.pct !== c.led && !CTL.timers.f && document.activeElement !== r) { SET.ctl.f.pct = c.led; SET.ctl.b.pct = c.led; ctlRender(); }   // v38: always the capsule's value
-  if (c.ledF != null && SET.ctl.f.pct !== c.ledF && !CTL.timers.f && document.activeElement !== r) { SET.ctl.f.pct = c.ledF; ctlRender(); }   // v39: per camera
-  if (c.ledB != null && SET.ctl.b.pct !== c.ledB && !CTL.timers.b) { SET.ctl.b.pct = c.ledB; ctlRender(); }
+  //if (c.ledF != null && SET.ctl.f.pct !== c.ledF && !CTL.timers.f && document.activeElement !== r) { SET.ctl.f.pct = c.ledF; ctlRender(); }   // v39: per camera
+  //if (c.ledB != null && SET.ctl.b.pct !== c.ledB && !CTL.timers.b) { SET.ctl.b.pct = c.ledB; ctlRender(); }
+  // v41: the control area keeps the value the user set; the capsule's real value shows in the Front / Back image header
   const rs = $("ctlRes"), ui = RES_CODE_UI[c.res];                      // the dropdown shows what the capsule uses
   if (P.res == null && ui != null && document.activeElement !== rs && rs.value !== String(ui)) rs.value = String(ui);
   const tx = $("ctlTx");
   //if (P.txp == null && document.activeElement !== tx && tx.value !== String(c.txp)) tx.value = String(c.txp);
-  if (document.activeElement !== tx && tx.value !== String(c.txp)) tx.value = String(c.txp);   // v38: box = capsule value, sent value shows as pending
+  //if (document.activeElement !== tx && tx.value !== String(c.txp)) tx.value = String(c.txp);   // v38: box = capsule value, sent value shows as pending
+  // v41: TX box keeps the user's value too (capsule value: KPI card + "Capsule now" line)
   //const le = $("ctlLed");                                                   // LED box shows what the capsule uses (unless a sent value is pending)
   //if (P.led == null && document.activeElement !== le && le.value !== String(c.led)) le.value = String(c.led);
   //if (document.activeElement !== le && le.value !== String(c.led)) le.value = String(c.led);   // v38
   //$("ctlLedPend").textContent = P.led != null ? `→ ${P.led}% pending` : "";
   for (const k of ["F", "B"]) {                                             // v39: each LED box shows what that camera reports
     const box = $("ctlLed" + k), v = c["led" + k], pv = P["led" + k];
-    if (v != null && document.activeElement !== box && box.value !== String(v)) box.value = String(v);
+    //if (v != null && document.activeElement !== box && box.value !== String(v)) box.value = String(v);   // v41: box keeps the user's value
     $("ctlLed" + k + "Pend").textContent = pv != null ? `→ ${pv}% pending` : "";
   }
   actRender(now);
