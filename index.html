@@ -1774,7 +1774,7 @@ dialog#lb:not(#_) { width: min(1000px, 92vw); overflow: visible; }
           <div class="cb-grp"><span class="cb-t f">LED F</span><input id="ctlLedF" type="number" min="0" max="100" step="2" value="0" inputmode="numeric" style="width:60px" aria-label="Front LED brightness %, 0 to 100"><span class="cb-t">%</span><button id="ctlLedFGo">Set</button><span class="cb-t ctl-pend" id="ctlLedFPend"></span></div>
           <div class="cb-grp"><span class="cb-t b">LED B</span><input id="ctlLedB" type="number" min="0" max="100" step="2" value="0" inputmode="numeric" style="width:60px" aria-label="Back LED brightness %, 0 to 100"><span class="cb-t">%</span><button id="ctlLedBGo">Set</button><span class="cb-t ctl-pend" id="ctlLedBPend"></span></div>
           <div class="cb-grp"><span class="cb-t">TX</span><input id="ctlTx" type="number" min="-9" max="10" step="1" value="0" inputmode="numeric" style="width:60px" aria-label="TX power dBm, -9 to 10"><span class="cb-t">dBm</span><button id="ctlTxGo">Set</button><span class="cb-t ctl-pend" id="ctlTxPend"></span></div>
-          <div class="cb-grp" title="Only in the pill's slow phase (1 image / min): the pill then takes 1 image / s until it restarts"><button id="ctlActive">Active mode</button><span class="cb-t" id="ctlActiveSt"></span></div>
+          <div class="cb-grp" title="Only in the pill's slow phase (1 image / min): the pill then takes 1 image / s until it restarts. The pill listens every 30 images, so it can take up to 15 min to start"><button id="ctlActive">Active mode</button><span class="cb-t" id="ctlActiveSt"></span></div>
         </div>
         <div class="ctl-box">
           <h3>Capture</h3>
@@ -5383,7 +5383,8 @@ function ledSend(cam, record) {
 }
 /* v39: active mode. The pill reports in byte 14: bit1 = it can take the request now (slow phase, 1 image / min),
    bit2 = it is in active mode by a command. The button works only in the slow phase, once, until the pill confirms. */
-const ACT_WAIT_MS = 180000;                               // no confirmation after 3 min: offer a retry
+//const ACT_WAIT_MS = 180000;                               // no confirmation after 3 min: offer a retry
+const ACT_WAIT_MS = 20 * 60000;                          // v41: pill RX window every 30 images = 15 min in the slow phase: wait 20 min before a retry
 function actState(c, now) {
   if (!c || !c.act) return "none";
   if (c.act.cmd) return "active";
